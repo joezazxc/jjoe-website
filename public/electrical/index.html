@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>รายการคำนวณงานไฟฟ้า</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600;700&family=Space+Grotesk:wght@600&display=swap">
+<style>
+/* VOICE: exact, calm engineering sheet for an electrician and a homeowner.
+   IDEA: an electrical datasheet / single sheet of a drawing set.
+   PICTURE: the floor plan with every point coloured by circuit, routed from the consumer unit.
+   COLOUR and TYPE: cobalt title strip, white sheet, black ink, pale cobalt zones; Space Grotesk numbers, IBM Plex Sans Thai text.
+   LAYOUT: strip, then figures beside the plan, then circuit, cable, device tables and notes. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#0a0d18);--ink:light-dark(#111318,#e8ebf5);--mute:light-dark(#5a6070,#9aa3ba);--zone:light-dark(#eef2ff,#141a2e);--line:light-dark(#d5dbef,#262e4a);--cob:#1240e0;--c1:light-dark(#c47a00,#f0b23c);--c2:light-dark(#1240e0,#6f8dff);--c3:light-dark(#0d7680,#3cc2cc);--c4:light-dark(#b8326e,#ef6fa6);--c5:light-dark(#d62d20,#ff6b5e);--c6:light-dark(#4d7c0f,#9ad14b)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "IBM Plex Sans Thai",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.strip{background:var(--cob);color:#fff;padding:18px max(5vw,16px)}
+.strip .wrap{display:flex;flex-wrap:wrap;gap:6px 24px;align-items:baseline;justify-content:space-between}
+.strip b{font:600 15px "Space Grotesk","IBM Plex Sans Thai",sans-serif}
+.strip span{font-size:14px;opacity:.85}
+h1{font:700 clamp(30px,4.2vw,46px)/1.12 "IBM Plex Sans Thai",sans-serif;margin:0 0 12px;text-wrap:balance}
+h2{font:700 24px/1.25 "IBM Plex Sans Thai",sans-serif;margin:0 0 6px;text-wrap:balance}
+.lede{color:var(--mute);max-width:62ch;margin:0 0 22px}
+.top{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,6fr);gap:clamp(20px,3vw,44px);align-items:start}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--line);border:1px solid var(--line)}
+.kpi{background:var(--bg);padding:14px 16px}
+.kpi b{display:block;font:600 clamp(24px,3vw,32px)/1.1 "Space Grotesk","IBM Plex Sans Thai",sans-serif;white-space:nowrap}
+.kpi span{font-size:14px;color:var(--mute)}
+.fig{position:relative;min-height:340px;aspect-ratio:7.6/6.6;background:var(--zone);border:1px solid var(--line)}
+.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:6px 16px;margin:10px 0 0;padding:0;list-style:none;font-size:14px}
+.legend i{display:inline-block;width:12px;height:12px;border-radius:50%;margin-inline-end:6px;vertical-align:-1px}
+.zone{background:var(--zone)}
+table{width:100%;border-collapse:collapse;font-size:15px;margin:14px 0 8px}
+th,td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-weight:600;font-size:14px;color:var(--mute);background:var(--zone)}
+.zone th{background:var(--bg)}
+td.n,th.n{text-align:end;white-space:nowrap;font-variant-numeric:tabular-nums}
+tfoot td{font-weight:700;border-bottom:0}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-inline-end:8px}
+.note{font-size:14px;color:var(--mute)}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,44px)}
+.call{border-inline-start:4px solid var(--c5);padding:12px 16px;background:var(--bg)}
+ul.tight{margin:8px 0;padding-inline-start:20px}ul.tight li{margin:4px 0}
+.nav{display:flex;gap:18px;flex-wrap:wrap;font-size:14px;margin:0 0 8px}
+.nav a{color:var(--c2)}
+.copy{font:inherit;font-size:15px;min-height:44px;padding:8px 16px;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:8px;cursor:pointer}
+.copy:focus-visible,a:focus-visible{outline:3px solid var(--c2);outline-offset:2px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+@media(max-width:900px){.top,.two{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}.stack td.n{text-align:start}}
+</style><script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script></head>
+<body>
+<div class="strip"><div class="wrap"><b>E-01 · งานระบบไฟฟ้า</b><span>บ้านยกสูง 1.5 ม. · 7 × 6 ม. · ไฟ 1 เฟส 230 V</span></div></div>
+
+<section class="band"><div class="wrap top">
+  <div>
+    <h1>บ้านหลังนี้มี 6 วงจรย่อย ใช้ไฟรวมประมาณ 25 A ใช้มิเตอร์ 15(45) A ได้</h1>
+    <p class="lede">ภาระหลักคือเครื่องทำน้ำอุ่น 3,500 W (15.2 A) กับแอร์ 9,000 BTU ในห้อง 2 (ประมาณ 4 A) ทั้งสองเครื่องมีวงจรของตัวเอง เครื่องทำน้ำอุ่นใช้สาย 4 ตร.มม. ผ่านเบรกเกอร์กันดูด 20 A ส่วนวงจรอื่นใช้สาย THW 2.5 ตร.มม. ทั้งหมด</p>
+    <div class="kpis">
+      <div class="kpi"><b>5.8 kVA</b><span>ภาระรวม (25.3 A)</span></div>
+      <div class="kpi"><b>359 ม.</b><span>สาย THW 2.5 ตร.มม. (รวมเผื่อ 15%)</span></div>
+      <div class="kpi"><b>30 ม.</b><span>สาย THW 4 ตร.มม. (เครื่องทำน้ำอุ่น)</span></div>
+      <div class="kpi"><b>7 จุด</b><span>ปลั๊กคู่มีกราวด์ (ภายนอก 3 จุด)</span></div>
+      <div class="kpi"><b>7 ตัว</b><span>สวิตช์ทางเดียว</span></div>
+      <div class="kpi"><b>9 ดวง</b><span>ดวงไฟ (ภายใน 6 · ติดเสา 3)</span></div>
+    </div>
+  </div>
+  <div>
+    <div class="fig"><svg id="plan" role="img" aria-label="ผังบ้าน แสดงตำแหน่งอุปกรณ์ไฟฟ้า แยกสีตามวงจร"></svg></div>
+    <ul class="legend" id="legend"></ul>
+    <p class="note">เส้นประคือแนวเดินสายบนฝ้า แบบประมาณ วัดเป็นระยะแนวฉาก ■ = ตู้ Consumer Unit · ◆ = เบรกเกอร์เครื่องทำน้ำอุ่น · แถบยาว = แอร์</p>
+  </div>
+</div></section>
+
+<section class="band zone" id="circuits"><div class="wrap">
+  <nav class="nav"><a href="#circuits">วงจรย่อย</a><a href="#cable">สายไฟ</a><a href="#devices">อุปกรณ์</a><a href="#price">ราคา</a><a href="#heater">เบรกเกอร์เครื่องทำน้ำอุ่น</a><a href="#check">ตรวจสอบ</a><a href="#assume">สมมติฐาน</a></nav>
+  <h2>วงจรย่อย 6 วงจร ทุกวงจรใช้กระแสต่ำกว่าพิกัดเบรกเกอร์</h2>
+  <p class="note">ปลั๊กคิดภาระจุดละ 180 VA ตามแนวทางที่ใช้กันทั่วไป · ความยาวสายคือระยะแนวเดินสายคูณจำนวนเส้น บวกเผื่อ 15%</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>วงจร</th><th>อุปกรณ์</th><th class="n">ภาระ (VA)</th><th class="n">กระแส (A)</th><th>เบรกเกอร์</th><th>สายไฟ</th><th class="n">แนวสาย (ม.)</th><th class="n">ใช้สาย (ม.)</th></tr></thead>
+    <tbody id="ctab"></tbody>
+    <tfoot><tr><td>รวม</td><td></td><td class="n">5,810</td><td class="n">25.3</td><td></td><td></td><td class="n">95.5</td><td class="n">388.8</td></tr></tfoot>
+  </table></div>
+</div></section>
+
+<section class="band" id="cable"><div class="wrap two">
+  <div>
+    <h2>สายไฟที่ต้องซื้อ: สาย 2.5 ตร.มม. 4 ม้วนกับอีก 10 ม. และสายเส้นใหญ่ตัดเป็นเมตร</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>รายการ</th><th>ใช้ทำ</th><th class="n">ใช้จริง (ม.)</th><th class="n">+15% (ม.)</th><th>ซื้อ</th></tr></thead>
+      <tbody id="wtab"></tbody>
+    </table></div>
+    <p class="note">สายเฟส (L) รวมสายที่ลงไปสวิตช์ด้วย สายลงสวิตช์ใช้เส้นละ 2 เส้น คือไฟเข้ากับไฟออกไปดวงไฟ สายดินลงหลักดินคิดไว้ประมาณ 6 ม. ขึ้นกับว่าตอกหลักดินตรงไหน</p>
+  </div>
+  <div>
+    <h2>ท่อร้อยสาย</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>รายการ</th><th class="n">ยาว (ม.)</th><th class="n">จำนวน (เส้น 4 ม.)</th></tr></thead>
+      <tbody>
+        <tr><td>ท่อ PVC ขาว ½″ สำหรับวงจร 1–4 และ 6</td><td class="n">119</td><td class="n">30</td></tr>
+        <tr><td>ท่อ PVC ขาว ¾″ สำหรับวงจรเครื่องทำน้ำอุ่น</td><td class="n">15</td><td class="n">4</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">คิดจากแนวสายรวม + เผื่อ 10% ถ้าวงจรใช้ท่อร่วมกันบางช่วง จะใช้ท่อน้อยกว่านี้</p>
+  </div>
+</div></section>
+
+<section class="band zone" id="devices"><div class="wrap">
+  <h2>อุปกรณ์ไฟฟ้า: ปลั๊ก 7 จุด สวิตช์ 7 ตัว ดวงไฟ 9 ดวง แอร์ 1 ชุด ตู้ไฟ 1 ตู้</h2>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>อุปกรณ์</th><th>สเปก</th><th class="n">จำนวน</th><th>ตำแหน่ง</th></tr></thead>
+    <tbody id="dtab"></tbody>
+  </table></div>
+  <button class="copy" id="copyBtn" type="button">คัดลอกรายการวัสดุ</button> <span class="note" id="copyMsg" aria-live="polite"></span>
+</div></section>
+
+<section class="band" id="price"><div class="wrap">
+  <h2>ราคาวัสดุสเปคขั้นต่ำ ประมาณ 39,600 บาท (ไม่รวมแอร์และเครื่องทำน้ำอุ่น ประมาณ 20,800 บาท)</h2>
+  <p class="note">ราคาจาก HomePro ออนไลน์ เก็บวันที่ 7 ธ.ค. 2569 เป็นราคาสินค้าอย่างเดียว ไม่รวมค่าแรงช่าง ยกเว้นแอร์และเครื่องทำน้ำอุ่นที่ร้านรวมติดตั้งมาตรฐานให้แล้ว ราคาที่มีเครื่องหมาย ≈ คือราคาที่ผมประมาณเอง ราคาอาจเปลี่ยนตามโปรโมชันและสาขา</p>
+  <div class="scroll"><table class="stack">
+    <thead><tr><th>รายการ</th><th>สินค้าที่เลือก</th><th class="n">ราคา/หน่วย</th><th class="n">จำนวน</th><th class="n">รวม (บาท)</th></tr></thead>
+    <tbody id="ptab"></tbody>
+    <tfoot><tr><td>รวม</td><td></td><td></td><td></td><td class="n">39,559</td></tr></tfoot>
+  </table></div>
+  <ul class="tight note">
+    <li><strong>ตู้ไฟ:</strong> ตู้ RACER ชุดนี้มีเมนเป็น RCBO กันดูดอยู่แล้ว จึงคุมได้ทุกวงจร ผมเลยตัด RCBO ลูกย่อย 2 ตัว (ตัวละ 2,076 บาท) ออก ข้อเสียคือถ้าไฟรั่วจุดเดียว ไฟจะดับทั้งบ้าน ลูกย่อย MCB ต้องใช้ยี่ห้อเดียวกับตู้ ราคาในตารางใช้ของ Schneider เทียบไว้ก่อน และยังไม่รู้ว่าตู้มีลูกย่อยแถมมาด้วยหรือไม่</li>
+    <li><strong>สาย 4 และ 10 ตร.มม.:</strong> HomePro ขายแค่ทั้งม้วน 100 ม. ราคา 2,077 และ 6,690 บาท ในตารางคิดเป็นซื้อตัดเมตรจากร้านวัสดุแถวบ้าน โดยเฉลี่ยจากราคาม้วน</li>
+    <li><strong>ท่อ PVC:</strong> หาท่อยาว 4 ม. ไม่เจอ จึงใช้เส้นยาว 2.92 ม. แทน ท่อ ½″ ต้องใช้ 41 เส้น และท่อ ¾″ ต้องใช้ 6 เส้น</li>
+    <li><strong>ยังไม่มีราคา:</strong> ฝาครอบปลั๊กกันน้ำ 3 ชุด และแคลมป์หลักดิน รวมกันน่าจะประมาณ 500 บาท</li>
+    <li><strong>เลข มอก.:</strong> สายไฟ ท่อ ดาวน์ไลท์ และเบรกเกอร์บางรายการ หน้าเว็บไม่แสดงเลข มอก. ให้ดูฉลากที่ตัวสินค้าก่อนซื้อ</li>
+    <li><strong>โคมไฟติดเสา:</strong> รุ่นที่เลือกราคาค่อนข้างสูง ถ้าหาโคม IP65 ที่ถูกกว่าได้ ราคารวมจะลดลงอีก</li>
+  </ul>
+</div></section>
+
+<section class="band" id="heater"><div class="wrap two">
+  <div>
+    <h2>เบรกเกอร์เครื่องทำน้ำอุ่น: ติดข้างสวิตช์ห้องน้ำได้ และควรติดตรงนั้น</h2>
+    <p>ตำแหน่งที่คุณคิดไว้ใช้ได้ ในโมเดลผมวางไว้บน<strong>ผนังฝั่งห้องครัว ตรงมุมติดประตูห้องน้ำ</strong> สูงจากพื้น 1.4 ม. (วัดถึงกึ่งกลาง) อยู่ข้างสวิตช์ห้องน้ำ เพราะช่วงผนังระหว่างขอบประตูกับมุมผนังเหลือแค่ 25 ซม. ซึ่งสวิตช์ใช้ไปแล้ว</p>
+    <ul class="tight">
+      <li>อยู่นอกห้องน้ำ จึงไม่โดนน้ำ และไม่ต้องจับเบรกเกอร์ตอนตัวเปียก</li>
+      <li>อยู่หน้าประตูห้องน้ำ ตัดไฟได้ทันทีก่อนเข้าไปซ่อมหรือล้างเครื่อง</li>
+      <li>สายเดินต่อเนื่องบนฝ้า จากตู้ไฟไปเบรกเกอร์ แล้วต่อไปถึงเครื่องทำน้ำอุ่น</li>
+    </ul>
+  </div>
+  <div class="call">
+    <p><strong>ต้องมีเบรกเกอร์ 2 ตัว ทำหน้าที่ต่างกัน</strong></p>
+    <ul class="tight">
+      <li><strong>ในตู้ Consumer Unit:</strong> RCBO 20 A กันดูด 30 mA ป้องกันสายทั้งเส้นตั้งแต่ตู้ไฟจนถึงเครื่อง</li>
+      <li><strong>หน้าห้องน้ำ:</strong> เซฟตี้เบรกเกอร์ 2P 20 A ในกล่อง ใช้ตัดไฟเฉพาะจุด</li>
+    </ul>
+    <p class="note">เครื่อง 3,500 W ใช้กระแส 15.2 A คูณ 1.25 ได้ 19 A จึงใช้เบรกเกอร์ 20 A ถ้าในตู้ไฟไม่มีช่องว่างพอใส่ RCBO ให้ติด RCBO ที่หน้าห้องน้ำแทน แต่ในตู้ไฟยังต้องมี MCB 20 A คุมสายเส้นนี้อยู่ ถ้าคู่มือของเครื่องระบุขนาดเบรกเกอร์ไว้ ให้ใช้ตามคู่มือ</p>
+  </div>
+</div></section>
+
+<section class="band zone" id="check"><div class="wrap two">
+  <div>
+    <h2>เมนและมิเตอร์</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>รายการ</th><th>ค่า</th></tr></thead>
+      <tbody>
+        <tr><td>ภาระรวม</td><td>5,810 VA ÷ 230 V = 25.3 A (รวมแอร์แล้ว)</td></tr>
+        <tr><td>มิเตอร์</td><td>1 เฟส 15(45) A ใช้ได้ ยังเหลือกระแสประมาณ 20 A</td></tr>
+        <tr><td>ตู้ Consumer Unit</td><td>8 ช่อง ใช้ 6 ช่อง เหลือสำรอง 2 ช่อง</td></tr>
+        <tr><td>เมนเบรกเกอร์</td><td>2P ขนาดตามที่การไฟฟ้าในพื้นที่กำหนดสำหรับมิเตอร์ 15(45) A</td></tr>
+        <tr><td>สายเมน</td><td>ขนาดตามที่การไฟฟ้ากำหนด ขึ้นกับระยะจากเสาไฟถึงบ้าน</td></tr>
+        <tr><td>สายดินลงหลักดิน</td><td>THW 10 ตร.มม. เขียวแถบเหลือง + หลักดิน 5/8″ × 2.4 ม.</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+  <div>
+    <h2>แรงดันตก ทุกวงจรไม่เกิน 3%</h2>
+    <div class="scroll"><table class="stack">
+      <thead><tr><th>วงจร</th><th>กรณีที่คิด</th><th class="n">แรงดันตก</th></tr></thead>
+      <tbody>
+        <tr><td>5 เครื่องทำน้ำอุ่น</td><td>15.2 A · 13.1 ม. · 4 ตร.มม.</td><td class="n">1.8 V (0.8%)</td></tr>
+        <tr><td>6 แอร์</td><td>เต็มพิกัด 16 A · 6.8 ม. · 2.5 ตร.มม.</td><td class="n">1.6 V (0.7%)</td></tr>
+        <tr><td>4 ปลั๊กภายนอก</td><td>เต็มพิกัด 20 A · 20.7 ม. · 2.5 ตร.มม.</td><td class="n">6.1 V (2.7%)</td></tr>
+        <tr><td>1 แสงสว่าง</td><td>0.7 A · 28.7 ม. · 2.5 ตร.มม.</td><td class="n">&lt; 0.1%</td></tr>
+      </tbody>
+    </table></div>
+    <p class="note">สูตร Vd = 2 × L × I × R · R ทองแดง 2.5 ตร.มม. = 7.41 Ω/กม. และ 4 ตร.มม. = 4.61 Ω/กม.</p>
+  </div>
+</div></section>
+
+<section class="band" id="assume"><div class="wrap">
+  <h2>สมมติฐานที่ใช้คำนวณ (ถ้าค่าจริงต่างไป ตัวเลขจะเปลี่ยน)</h2>
+  <ul class="tight">
+    <li><strong>เครื่องทำน้ำอุ่น 3,500 W:</strong> ตามที่ระบุมา ถ้าคู่มือของรุ่นที่ซื้อกำหนดขนาดสายหรือเบรกเกอร์ไว้ต่างจากนี้ ให้ยึดตามคู่มือ</li>
+    <li><strong>แอร์ 9,000 BTU อินเวอร์เตอร์:</strong> ขนาดเหมาะกับห้อง 2 ที่มีพื้นที่ 10.5 ตร.ม. คิดภาระ 900 VA ตัวแอร์ติดผนังฝั่งห้องน้ำเหนือปลั๊กห้อง 2 คอยล์ร้อนวางบนแท่นใต้บ้าน ท่อน้ำยาและท่อน้ำทิ้งเดินลงผนังแล้วลอดพื้นลงไป ยาวประมาณ 5–6 ม. ส่วนเบรกเกอร์และสายให้ตรวจกับคู่มือของรุ่นที่ซื้อ</li>
+    <li><strong>ดวงไฟ:</strong> ไฟเพดาน LED ดวงละ 18 W และไฟติดเสาดวงละ 10 W</li>
+    <li><strong>แนวเดินสาย:</strong> เดินบนฝ้าสูง 2.8 ม. วัดระยะแนวฉาก แล้วเดินลงตามผนังถึงอุปกรณ์ ไฟติดเสาเดินลงใต้พื้นแล้วไล่ตามแนวเสา</li>
+    <li><strong>ระดับติดตั้ง:</strong> สวิตช์ 1.2 ม. · ปลั๊กทั่วไป 0.3 ม. · ปลั๊กระเบียง 0.6 ม. · ปลั๊กครัว 1.1–1.2 ม. · ตู้ไฟ 1.6–1.9 ม.</li>
+    <li><strong>ค่ามาตรฐานที่ใช้:</strong> ขนาดสายดินตามพิกัดเบรกเกอร์ (≤20 A ใช้ 2.5 ตร.มม. · ≤40 A ใช้ 4 ตร.มม.) และสายวงจรย่อยไม่เล็กกว่า 2.5 ตร.มม. เป็นค่าตามแนวทาง วสท. ที่ใช้กันทั่วไป</li>
+  </ul>
+  <p class="note">เอกสารนี้เป็นการประมาณเพื่อวางแผนและสั่งวัสดุ ก่อนติดตั้งจริงควรให้ช่างไฟฟ้าที่มีใบอนุญาตหรือวิศวกรไฟฟ้าตรวจ และยึดตามข้อกำหนดของการไฟฟ้าในพื้นที่</p>
+</div></section>
+
+<script>
+{
+const CIR=[
+ {id:1,name:'1 แสงสว่าง',col:'--c1',dev:'ไฟเพดาน 6 ดวง + ไฟติดเสา 3 ดวง, สวิตช์ 7 ตัว',va:'150',a:'0.7',cb:'MCB 1P 16 A',w:'THW 2.5 (L-N-G)',r:'28.7 + 25.8 สายลงสวิตช์',m:'158.2'},
+ {id:2,name:'2 ปลั๊กห้อง 2 และห้อง 3',col:'--c2',dev:'ปลั๊กคู่ 2 จุด',va:'360',a:'1.6',cb:'MCB 1P 20 A',w:'THW 2.5 (L-N-G)',r:'14.8',m:'50.9'},
+ {id:3,name:'3 ปลั๊กห้องครัว',col:'--c3',dev:'ปลั๊กคู่ 2 จุด (ข้างสวิตช์ และเหนือเคาน์เตอร์)',va:'360',a:'1.6',cb:'MCB 1P 20 A',w:'THW 2.5 (L-N-G)',r:'11.6',m:'40.1'},
+ {id:4,name:'4 ปลั๊กภายนอกและระเบียง',col:'--c4',dev:'ปลั๊กคู่กันน้ำ 3 จุด',va:'540',a:'2.3',cb:'RCBO 20 A 30 mA',w:'THW 2.5 (L-N-G)',r:'20.7',m:'71.2'},
+ {id:5,name:'5 เครื่องทำน้ำอุ่น',col:'--c5',dev:'เครื่องทำน้ำอุ่น 3,500 W',va:'3,500',a:'15.2',cb:'RCBO 20 A 30 mA + เซฟตี้ 2P 20 A',w:'THW 4 (L-N) + G 2.5',r:'13.1',m:'45.1'},
+ {id:6,name:'6 แอร์ห้อง 2',col:'--c6',dev:'แอร์ 9,000 BTU อินเวอร์เตอร์',va:'900',a:'3.9',cb:'MCB 1P 16 A',w:'THW 2.5 (L-N-G)',r:'6.8',m:'23.3'}];
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+document.getElementById('ctab').innerHTML=CIR.map(c=>`<tr><td><span class="dot" style="background:var(${c.col})"></span>${esc(c.name)}</td><td>${esc(c.dev)}</td><td class="n">${c.va}</td><td class="n">${c.a}</td><td>${esc(c.cb)}</td><td>${esc(c.w)}</td><td class="n">${esc(c.r)}</td><td class="n">${c.m}</td></tr>`).join('');
+document.getElementById('legend').innerHTML=CIR.map(c=>`<li><i style="background:var(${c.col})"></i>${esc(c.name)}</li>`).join('');
+
+const W=[
+ ['THW 2.5 ตร.มม. สีน้ำตาล (L)','เฟส + สายลงสวิตช์ วงจร 1–4, 6','134.0','154','2 ม้วน (ม้วนละ 100 ม.)'],
+ ['THW 2.5 ตร.มม. สีฟ้า (N)','นิวทรัล วงจร 1–4, 6','82.5','95','1 ม้วน'],
+ ['THW 2.5 ตร.มม. เขียวแถบเหลือง (G)','สายดิน วงจร 1–6','95.5','110','1 ม้วน + 10 ม.'],
+ ['THW 4 ตร.มม. สีน้ำตาล (L)','เครื่องทำน้ำอุ่น','13.1','15','ตัด 15 ม.'],
+ ['THW 4 ตร.มม. สีฟ้า (N)','เครื่องทำน้ำอุ่น','13.1','15','ตัด 15 ม.'],
+ ['THW 10 ตร.มม. เขียวแถบเหลือง','ตู้ไฟ → หลักดิน','≈ 5','6','ตัด 6 ม.']];
+document.getElementById('wtab').innerHTML=W.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${r[2]}</td><td class="n">${r[3]}</td><td>${esc(r[4])}</td></tr>`).join('');
+
+const D=[
+ ['ปลั๊กคู่ 3 ขา มีกราวด์','16 A 250 V','7','ห้อง 2 · ห้อง 3 · ห้องครัว 2 · ภายนอก 2 · ระเบียง 1'],
+ ['ฝาครอบกันน้ำสำหรับปลั๊ก','IP44 ขึ้นไป','3','ปลั๊กภายนอก 2 จุด + ระเบียง'],
+ ['สวิตช์ทางเดียว','16 A','7','ห้องน้ำ · ห้องครัว · ห้อง 2 · แผงหน้าบ้าน 4 ตัว (ห้อง 3 · ระเบียง 2 · ไฟเสา)'],
+ ['หน้ากากสวิตช์','1 ช่อง / 4 ช่อง','3 / 1','แผง 4 ช่องอยู่ข้างประตูหน้าบ้าน'],
+ ['ไฟเพดาน LED','18 W (ห้องน้ำใช้ IP44)','6','ทุกห้อง + ระเบียง 2'],
+ ['โคมไฟติดเสา','LED 10 W IP65','3','เสาใต้ระเบียง 3 ต้น'],
+ ['ตู้ Consumer Unit','8 ช่อง พร้อมเมน 2P','1','ห้อง 3 เหนือแผงสวิตช์'],
+ ['MCB 1P','16 A / 20 A','2 / 2','วงจร 1, 6 / วงจร 2–3'],
+ ['RCBO 30 mA','20 A','2','วงจร 4 และวงจร 5'],
+ ['เซฟตี้เบรกเกอร์ 2P + กล่อง','20 A','1','ผนังฝั่งห้องครัว ข้างสวิตช์ห้องน้ำ'],
+ ['เครื่องทำน้ำอุ่น','3,500 W','1','ห้องน้ำ ผนังเดียวกับกระจก'],
+ ['แอร์ติดผนัง อินเวอร์เตอร์','9,000 BTU','1 ชุด','ห้อง 2 ผนังฝั่งห้องน้ำ เหนือปลั๊ก · คอยล์ร้อนวางใต้บ้าน'],
+ ['สายเชื่อมคอยล์เย็น–คอยล์ร้อน','ตามคู่มือแอร์','≈ 6 ม.','เดินคู่ไปกับท่อน้ำยา'],
+ ['ท่อน้ำยาทองแดงหุ้มฉนวน + ท่อน้ำทิ้ง','ตามคู่มือแอร์','≈ 6 ม.','ลงผนังแล้วลอดพื้นไปใต้บ้าน'],
+ ['บ็อกซ์ 2×4 / 4×4','ฝังผนัง','7 / 1','สวิตช์ 3 + ปลั๊กภายใน 4 / แผง 4 ช่อง'],
+ ['บ็อกซ์กันน้ำ','ติดลอย','3','ปลั๊กภายนอกและระเบียง'],
+ ['กล่องพักสาย / กล่องดวงไฟ','4×4 หรือแปดเหลี่ยม','≈ 15','ดวงไฟ 9 + จุดแยกสาย'],
+ ['หลักดิน + แคลมป์','5/8″ × 2.4 ม.','1','ใต้บ้าน ใกล้แนวตู้ไฟ']];
+document.getElementById('dtab').innerHTML=D.map(r=>`<tr><td>${esc(r[0])}</td><td>${esc(r[1])}</td><td class="n">${esc(r[2])}</td><td>${esc(r[3])}</td></tr>`).join('');
+
+const HP='https://www.homepro.co.th/p/';
+const PR=[
+ ['THW 2.5 ตร.มม. สีน้ำตาล 100 ม.','YAZAKI','1,535.00','2 ม้วน','3,070.00','1112694'],
+ ['THW 2.5 ตร.มม. สีฟ้า 100 ม.','THAIUNION','1,512.23','1 ม้วน','1,512.23','1286450'],
+ ['THW 2.5 ตร.มม. เขียวแถบเหลือง 100 ม.','THAIUNION','1,512.23','2 ม้วน','3,024.46','1286428'],
+ ['THW 4 ตร.มม. น้ำตาล + ฟ้า','ซื้อตัดเมตร (เทียบม้วน YAZAKI 2,077)','≈ 20.77/ม.','30 ม.','≈ 623.10','1020106'],
+ ['THW 10 ตร.มม. เขียว','ซื้อตัดเมตร (เทียบม้วน BCC 6,690)','≈ 66.90/ม.','6 ม.','≈ 401.40','1122813'],
+ ['ท่อ PVC ขาว 16 มม. (½″) ยาว 2.92 ม.','ตราช้าง NPI','36.00','41 เส้น','1,476.00','1067066'],
+ ['ท่อ PVC ขาว 20 มม. (¾″) ยาว 2.92 ม.','ตราช้าง NPI','45.00','6 เส้น','270.00','1067057'],
+ ['ชุดเต้ารับคู่ 3 ขา 16 A','SAHN D102L-SL (มอก. 166-2549)','232.80','7','1,629.60','1254311'],
+ ['สวิตช์ทางเดียว 16 A','CT ELECTRIC CWS-111 (มอก. 824-2551)','25.22','7','176.54','1200659'],
+ ['หน้ากาก 1 ช่อง','HACO AP-F001','17.46','4','69.84','1077627'],
+ ['หน้ากาก 3 ช่อง (แผงหน้าบ้าน ใช้คู่กับหน้ากาก 1 ช่อง)','HACO AP-F003','17.46','1','17.46','1077715'],
+ ['ดาวน์ไลท์ LED 18 W','HI-TEK HFLEPS18WB','280.33','6','1,681.98','1225508'],
+ ['โคมติดผนัง LED IP65 (ไฟเสา)','L&E 65-A0402','1,057.30','3','3,171.90','1281507'],
+ ['ตู้ Consumer Unit 8 ช่อง เมน 50 A แบบ RCBO','RACER DEFENDER (มอก. 909-2548)','1,753.76','1','1,753.76','1312336'],
+ ['MCB 1P 16 A / 20 A','SCHNEIDER VSC 6T (เทียบราคา)','134.83','4','539.32','174304'],
+ ['เซฟตี้เบรกเกอร์ 2P 20 A + กล่อง','RACER','115.43','1','115.43','1255366'],
+ ['เครื่องทำน้ำอุ่น 3,500 W','TURBORA LN-35E (มอก. 1693-2547) รวมติดตั้ง','3,336.80','1','3,336.80','1230302'],
+ ['แอร์ Inverter 9,000 BTU','AUX ASW-09/DICA-3S-PRO รวมติดตั้งมาตรฐาน','15,385.17','1','15,385.17','1322033'],
+ ['บ็อกซ์ลอย 2×4','CT ELECTRIC','16.00','7','112.00','1200656'],
+ ['บ็อกซ์ลอย 4×4','ELECKTA BASIC 14758','17.46','16','279.36','1243109'],
+ ['บ็อกซ์กันน้ำ 2×4','ID','16.49','3','49.47','1127968'],
+ ['หลักดิน 5/8″ × 2.4 ม.','ELECKTA','863.30','1','863.30','1138722']];
+document.getElementById('ptab').innerHTML=PR.map(r=>`<tr><td>${esc(r[0])}</td><td><a href="${HP+r[5]}">${esc(r[1])}</a></td><td class="n">${esc(r[2])}</td><td class="n">${esc(r[3])}</td><td class="n">${esc(r[4])}</td></tr>`).join('');
+
+document.getElementById('copyBtn').addEventListener('click',async()=>{
+  const txt=['สายไฟ',...W.map(r=>`- ${r[0]}: ${r[3]} ม. (${r[4]})`),'ท่อ',`- PVC ½″: 30 เส้น`,`- PVC ¾″: 4 เส้น`,'อุปกรณ์',...D.map(r=>`- ${r[0]} ${r[1]}: ${r[2]}`)].join('\n');
+  const msg=document.getElementById('copyMsg');
+  try{await navigator.clipboard.writeText(txt);msg.textContent='คัดลอกแล้ว'}catch(e){msg.textContent='คัดลอกไม่ได้ในหน้าต่างนี้'}
+});
+
+/* plan: x 0..7 m, y 0..6 m (y up), drawn at real pixel size */
+const s=document.getElementById('plan');
+const P=[ // [x,y,kind,circuit,label]
+ [1,5,'L',1,''],[1,2,'L',1,''],[3.75,4.5,'L',1,''],[3.75,1.5,'L',1,''],[6.25,4.5,'L',1,''],[6.25,1.5,'L',1,''],[7,0,'L',1,''],[7,3,'L',1,''],[7,6,'L',1,''],
+ [1.85,3.95,'S',1,''],[1.95,2.6,'S',1,''],[3.3,3.05,'S',1,''],[5.45,2.55,'S',1,''],[2.12,4.5,'A',6,''],
+ [2.05,4.5,'O',2,''],[2.05,0.8,'O',2,''],[1.95,2.78,'O',3,''],[0.05,1.0,'O',3,''],[3.75,6.05,'O',4,''],[3.75,-0.05,'O',4,''],[5.55,5.5,'O',4,''],
+ [0.56,5.9,'H',5,''],[1.95,3.75,'B',5,'']];
+const R={1:[[5.45,2.55,3.75,1.5],[3.75,1.5,3.75,4.5],[3.75,1.5,1,2],[1,2,1,5],[5.45,2.55,6.25,1.5],[6.25,1.5,6.25,4.5],[6.25,1.5,7,1.5],[7,0,7,6]],
+ 2:[[5.45,2.55,2.05,0.8],[2.05,0.8,2.05,4.5]],3:[[5.45,2.55,1.95,2.78],[1.95,2.78,0.05,1.0]],
+ 4:[[5.45,2.55,3.75,0],[3.75,0,3.75,6],[3.75,6,5.55,5.5]],5:[[5.45,2.55,1.95,3.75],[1.95,3.75,0.56,5.9]],6:[[5.45,2.55,2.12,4.5]]};
+const ROOMS=[['ห้องน้ำ',1,4.55],['ห้องครัว',1,0.45],['ห้อง 2',3.75,5.3],['ห้อง 3',3.75,0.45],['ระเบียง',6.25,5.3],['ระเบียง',6.25,0.45]];
+const draw=()=>{
+  const Wd=s.clientWidth,H=s.clientHeight; if(!Wd||!H)return;
+  const pad=Math.max(18,Wd*0.04),k=Math.min((Wd-2*pad)/7,(H-2*pad)/6),ox=(Wd-7*k)/2,oy=(H-6*k)/2;
+  const X=x=>ox+x*k,Y=y=>oy+(6-y)*k,cv=n=>`var(--c${n})`;
+  const small=Wd<420,fs=small?10:12;
+  let h='';
+  h+=`<rect x="${X(0)}" y="${Y(6)}" width="${5.5*k}" height="${6*k}" fill="var(--bg)" stroke="var(--ink)" stroke-width="3"/>`;
+  h+=`<rect x="${X(5.5)}" y="${Y(6)}" width="${1.5*k}" height="${6*k}" fill="none" stroke="var(--mute)" stroke-width="1.5" stroke-dasharray="6 5"/>`;
+  [[2,0,2,6],[0,4,2,4],[2,3,5.5,3]].forEach(([a,b,c,d])=>h+=`<line x1="${X(a)}" y1="${Y(b)}" x2="${X(c)}" y2="${Y(d)}" stroke="var(--ink)" stroke-width="2"/>`);
+  ROOMS.forEach(([t,x,y])=>h+=`<text x="${X(x)}" y="${Y(y)}" text-anchor="middle" font-size="${fs}" fill="var(--mute)">${t}</text>`);
+  for(const c in R)R[c].forEach(([a,b,x2,y2])=>h+=`<path d="M${X(a)} ${Y(b)} H${X(x2)} V${Y(y2)}" fill="none" stroke="${cv(c)}" stroke-width="1.6" stroke-dasharray="5 4" opacity=".85"/>`);
+  P.forEach(([x,y,t,c])=>{const cx=X(x),cy=Y(y),r=small?4:6;
+    if(t==='L')h+=`<circle cx="${cx}" cy="${cy}" r="${r+2}" fill="var(--bg)" stroke="${cv(c)}" stroke-width="2.5"/>`;
+    else if(t==='S')h+=`<rect x="${cx-r*.7}" y="${cy-r*.7}" width="${r*1.4}" height="${r*1.4}" fill="${cv(c)}"/>`;
+    else if(t==='O')h+=`<circle cx="${cx}" cy="${cy}" r="${r}" fill="${cv(c)}"/>`;
+    else if(t==='H')h+=`<rect x="${cx-r}" y="${cy-r}" width="${r*2}" height="${r*2}" rx="2" fill="var(--bg)" stroke="${cv(c)}" stroke-width="2.5"/>`;
+    else if(t==='A')h+=`<rect x="${cx-3}" y="${Y(4.9)}" width="8" height="${0.8*k}" rx="2" fill="${cv(c)}"/>`;
+    else if(t==='B')h+=`<path d="M${cx} ${cy-r-2}L${cx+r+2} ${cy}L${cx} ${cy+r+2}L${cx-r-2} ${cy}Z" fill="${cv(c)}"/>`;});
+  const cx=X(5.45),cy=Y(2.55);
+  h+=`<rect x="${cx-9}" y="${cy-9}" width="18" height="18" fill="var(--ink)"/><text x="${cx-14}" y="${cy-14}" text-anchor="end" font-size="${fs}" font-weight="700" fill="var(--ink)">ตู้ไฟ</text>`;
+  if(!small)h+=`<text x="${X(1.95)-12}" y="${Y(3.75)+4}" text-anchor="end" font-size="${fs}" fill="${cv(5)}">เบรกเกอร์ 20A</text>`;
+  s.innerHTML=h;};
+const ro=new ResizeObserver(draw);ro.observe(s);draw();
+}
+</script>
+</body>
+</html>
