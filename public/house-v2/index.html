@@ -188,7 +188,7 @@ function loop(now){
 
 const loader=new GLTFLoader();
 // the model is an artifact asset; a local test server serves the same file beside the page
-const SRC=location.hostname==='localhost'?'house.glb':'/_blob/7c190df43cc2968962fac24cc4a707d4';
+const SRC=location.hostname==='localhost'?'house.glb':'/house-v2/house.glb';
 loader.load(SRC,g=>{
   const root=g.scene;const geo=new Map();
   root.traverse(o=>{
