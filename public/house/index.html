@@ -1,0 +1,222 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>บ้านยกพื้น 7×6 ม. 3 มิติ</title>
+<meta name="claude:search" content="Interactive 3D model of a small raised Thai house, 7 by 6 metres, with bedroom, living room, kitchen, bathroom, front balcony and a laundry shed with water tank and pump. Rotate, zoom and fly to each room on a phone; toggle the roof, room names, and plumbing and wiring. Looks like a SketchUp model viewer with outlined shapes on a soft sky.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm, clear, for a homeowner looking at their future house on a phone
+   IDEA: an architect's model on the table, which you turn in your hands, lift the roof off and look inside
+   PICTURE: the 3D house itself fills the whole screen; everything else floats over it lightly
+   COLOUR and TYPE: sky and timber: pale sky, warm teak accent, dark ink; IBM Plex Sans Thai
+   LAYOUT: full-screen canvas; title top left, toggles top right, room card and view chips along the bottom */
+:root{color-scheme:light dark;
+  --sky1:light-dark(#bcd7ea,#17202c);--sky2:light-dark(#eef2f2,#2a3340);
+  --ink:light-dark(#1d2226,#eef1f3);--mute:light-dark(#4d565d,#b4bcc3);
+  --panel:light-dark(rgba(255,255,255,.86),rgba(24,30,38,.84));--line:light-dark(rgba(29,34,38,.12),rgba(238,241,243,.14));
+  --teak:light-dark(#8a4f1d,#e0a46a);--teakInk:light-dark(#fff,#1b1208)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.top{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 14px;max-width:calc(100% - 150px)}
+h1{font-size:20px;line-height:1.15;margin:0;font-weight:600}
+.top p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#toggles{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;padding:6px}
+.tg{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:start}
+.tg i{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg[aria-pressed=true] i{background:var(--teak)}.tg[aria-pressed=true] i::after{transform:translateX(14px)}
+button:focus-visible{outline:3px solid var(--teak);outline-offset:2px}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 0 max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+#card{margin:0 max(12px,env(safe-area-inset-left));padding:12px 16px;max-width:420px}
+#card h2{margin:0;font-size:18px;line-height:1.2;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+#card h2 span{font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
+#card ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+#card li{margin:1px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(12px,env(safe-area-inset-left));scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.chip[aria-current=true]{background:var(--teak);color:var(--teakInk);border-color:transparent;font-weight:600}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--teakInk);background:var(--teak);padding:5px 12px;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap;min-height:32px}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);z-index:-1}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:15px;color:var(--mute)}
+#load .bar{width:min(260px,70vw);height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--teak);transition:width .2s}
+#load.err{color:#b3261e}
+@media(max-width:600px){h1{font-size:17px}.top p{display:none}.tg{font-size:13px;padding:0 10px}#card{margin-right:12px}}
+@media(max-height:520px){#card ul{display:none}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
+</head>
+<body>
+<div id="app">
+  <canvas id="c" aria-label="โมเดลบ้าน 3 มิติ ลากเพื่อหมุน"></canvas>
+  <div id="pins"></div>
+  <header class="top glass">
+    <h1>บ้านยกพื้น 7×6 ม.</h1>
+    <p>ลาก 1 นิ้วเพื่อหมุน · 2 นิ้วเพื่อซูมและเลื่อน</p>
+  </header>
+  <div id="toggles" class="glass">
+    <button class="tg" id="tRoof" aria-pressed="true"><i></i>หลังคา</button>
+    <button class="tg" id="tNames" aria-pressed="true"><i></i>ชื่อห้อง</button>
+    <button class="tg" id="tSys" aria-pressed="false"><i></i>ท่อ + ไฟ</button>
+  </div>
+  <div class="bottom">
+    <section id="card" class="glass" hidden><h2 id="cTitle"></h2><ul id="cList"></ul></section>
+    <nav class="chips" id="views" aria-label="มุมมอง"></nav>
+  </div>
+  <div id="load"><div class="bar"><i id="bar"></i></div><span id="loadTxt">กำลังโหลดโมเดลบ้าน…</span></div>
+</div>
+<script type="module">
+import * as THREE from 'three';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+{
+const $=id=>document.getElementById(id);
+// SketchUp world mm (z up) -> three metres (y up)
+const W=(x,y,z)=>new THREE.Vector3(x/1000,z/1000,-y/1000);
+const F=1500; // floor level of the house above ground
+const ROOMS={
+  bedroom:{name:'ห้องนอน',size:'3.5 × 3 ม.',pin:[3750,4600,F+300],items:['เตียง 6 ฟุต หัวเตียงชิดผนังฝั่งระเบียง','ตู้เสื้อผ้าบานเลื่อน 1.5 ม. ที่มุมห้อง','แอร์ติดผนัง และหน้าต่างบานเลื่อน 2 บาน']},
+  living:{name:'ห้องนั่งเล่น',size:'3.5 × 3 ม.',pin:[3750,1500,F+300],items:['โซฟา 3 ที่นั่ง โต๊ะกลาง พรม','ชั้นวางทีวี','ประตูเข้าบ้านจากระเบียง']},
+  kitchen:{name:'ห้องครัว',size:'2 × 4 ม.',pin:[1000,2200,F+300],items:['เคาน์เตอร์ ซิงก์ล้างจาน','เตาแก๊ส 2 หัว ถังแก๊สวางใต้เตา','ตู้เย็น']},
+  bath:{name:'ห้องน้ำ',size:'2 × 2 ม.',pin:[1000,5000,F+300],items:['ฝักบัว + เครื่องทำน้ำอุ่น กั้นกระจก','อ่างล้างหน้า ตู้แขวน กระจกพร้อมไฟ','ชักโครก']},
+  balcony:{name:'ระเบียง',size:'1.5 × 6 ม.',pin:[6250,3000,F+300],items:['ทางเข้าบ้าน มีหลังคาคลุม','บันไดขึ้นบ้านอยู่มุมขวา']},
+  shed:{name:'เพิงซักผ้า',size:'1.8 × 1.9 ม.',pin:[-2180,6750,1500],items:['เครื่องซักผ้าฝาหน้า 8 กก. หันหน้าไปหน้าบ้าน','ถังเก็บน้ำ 1,000 ลิตร และปั๊มน้ำ','หลังคาเมทัลชีท ปลั๊กกันน้ำ 2 จุด']}
+};
+const VIEWS=[
+  {id:'outside',name:'ภายนอก',eye:[15500,13500,4200],at:[2600,3300,2300],roof:true},
+  {id:'overview',name:'ภาพรวม',eye:[10500,-7500,11500],at:[2300,3300,1300],roof:false},
+  {id:'plan',name:'ผังมุมบน',eye:[1950,3200,19000],at:[1950,3300,1500],roof:false,plan:true},
+  {id:'bedroom',name:'ห้องนอน',eye:[2300,3250,5200],at:[4300,5000,1500],roof:false,room:'bedroom'},
+  {id:'living',name:'ห้องนั่งเล่น',eye:[4700,2900,4700],at:[3500,900,1500],roof:false,room:'living'},
+  {id:'kitchen',name:'ห้องครัว',eye:[1300,3600,4500],at:[800,600,1900],roof:false,room:'kitchen'},
+  {id:'bath',name:'ห้องน้ำ',eye:[1600,4200,4700],at:[700,5500,1900],roof:false,room:'bath'},
+  {id:'balcony',name:'ระเบียง',eye:[9800,-2200,3900],at:[6200,3000,2100],roof:true,room:'balcony'},
+  {id:'shed',name:'เพิงซักผ้า',eye:[1400,9200,2700],at:[-2100,6700,700],roof:true,room:'shed'},
+  {id:'back',name:'ด้านหลัง',eye:[-11000,-6500,4300],at:[500,3500,2000],roof:true}
+];
+// GLTFLoader renames nodes (spaces -> _), so compare with the same rule
+const S=n=>THREE.PropertyBinding.sanitizeNodeName(n);
+const ROOF=['Main roof (gable)','Balcony roof','เชิงชาย + รางน้ำ + ช่องระบายอากาศจั่ว'].map(S);
+const SYS=['ระบบประปา (Plumbing)','Wiring (along walls)','ระบบไฟฟ้าภายนอก (สายเมน หลักดิน วงจรเพิง)'].map(S);
+const HIDE=['ชื่อห้อง (สำหรับลูกค้า)','ชื่อจุด (เฉพาะผัง)','ป้ายระบบประปา'].map(S);
+const LIGHTS=S('Ceiling lights');
+
+const canvas=$('c');
+const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,2));
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
+const scene=new THREE.Scene();
+const camera=new THREE.PerspectiveCamera(45,1,0.1,400);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1.2;controls.maxDistance=60;
+scene.add(new THREE.HemisphereLight(0xeaf3ff,0x8a7a64,1.25));
+const sun=new THREE.DirectionalLight(0xfff4e2,2.1);sun.position.copy(W(14000,-9000,16000));sun.target.position.copy(W(2500,3500,0));
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+scene.add(sun,sun.target);
+const groundMat=new THREE.MeshStandardMaterial({color:0xd8d3c8,roughness:1,transparent:true,opacity:1});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(40,64),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const applyTheme=()=>{groundMat.color.set(dark()?0x3b4048:0xd8d3c8);dirty=true};
+
+let dirty=true,tween=null,lights=[],roofN=[],sysN=[],curView=null;
+const state={roof:true,names:true,sys:false};
+const edgeMat=new THREE.LineBasicMaterial({color:0x1b1b1b,transparent:true,opacity:.5});
+
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?55:45;camera.updateProjectionMatrix();dirty=true}
+addEventListener('resize',resize);resize();
+controls.addEventListener('change',()=>dirty=true);
+
+// view chips
+$('views').innerHTML=VIEWS.map(v=>`<button class="chip" data-v="${v.id}">${v.name}</button>`).join('');
+$('views').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.v)});
+// pins
+const pinEls=Object.entries(ROOMS).map(([k,r])=>{const b=document.createElement('button');b.className='pin';b.textContent=r.name;b.onclick=()=>go(k);$('pins').append(b);return {el:b,p:W(...r.pin)}});
+
+function setRoof(on){state.roof=on;$('tRoof').setAttribute('aria-pressed',on);roofN.forEach(n=>n.visible=on);dirty=true}
+function setSys(on){state.sys=on;$('tSys').setAttribute('aria-pressed',on);sysN.forEach(n=>n.visible=on);groundMat.opacity=on?.35:1;groundMat.depthWrite=!on;dirty=true}
+function setNames(on){state.names=on;$('tNames').setAttribute('aria-pressed',on);dirty=true}
+$('tRoof').onclick=()=>setRoof(!state.roof);
+$('tSys').onclick=()=>setSys(!state.sys);
+$('tNames').onclick=()=>setNames(!state.names);
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(id,instant){
+  const v=VIEWS.find(x=>x.id===id);if(!v)return;curView=v;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-current',c.dataset.v===id));
+  document.querySelector(`.chip[data-v="${id}"]`)?.scrollIntoView({inline:'nearest',block:'nearest',behavior:reduce?'auto':'smooth'});
+  setRoof(v.roof);lights.forEach(n=>n.visible=!v.plan);
+  const r=ROOMS[v.room];$('card').hidden=!r;
+  if(r){$('cTitle').innerHTML='';$('cTitle').append(r.name);const s=document.createElement('span');s.textContent=r.size;$('cTitle').append(s);
+    $('cList').innerHTML='';r.items.forEach(t=>{const li=document.createElement('li');li.textContent=t;$('cList').append(li)})}
+  const to={p:W(...v.eye),t:W(...v.at)};
+  // portrait phones see less width: back the camera off along the same line
+  const a=innerWidth/innerHeight;
+  if(v.plan){ // fit house + shed (about 10.6 x 9 m)
+    const vf=camera.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*a);
+    const d=Math.max(6/Math.tan(hf),5.8/Math.tan(vf));to.p.copy(to.t).add(new THREE.Vector3(0,d,.01));}
+  else if(a<1.3)to.p.sub(to.t).multiplyScalar(Math.min(1.35,(1.3/a)**.3)).add(to.t);
+  if(instant||reduce){camera.position.copy(to.p);controls.target.copy(to.t);controls.update();dirty=true;return}
+  tween={t0:performance.now(),d:1100,fp:camera.position.clone(),ft:controls.target.clone(),...to};
+  try{history.replaceState(null,'','#'+id)}catch(e){}
+}
+
+function loop(now){
+  requestAnimationFrame(loop);
+  if(tween){let k=Math.min(1,(now-tween.t0)/tween.d);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;
+    camera.position.lerpVectors(tween.fp,tween.p,k);controls.target.lerpVectors(tween.ft,tween.t,k);if(k>=1)tween=null;dirty=true}
+  controls.update();
+  if(!dirty)return;dirty=false;
+  renderer.render(scene,camera);
+  const w=innerWidth,h=innerHeight,v=new THREE.Vector3();
+  for(const p of pinEls){v.copy(p.p).project(camera);
+    const show=state.names&&!state.roof&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
+    p.el.style.display=show?'':'none';
+    if(show)p.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
+}
+
+const loader=new GLTFLoader();
+const SRC='/house/house.glb';
+loader.load(SRC,g=>{
+  const root=g.scene;const geo=new Map();
+  root.traverse(o=>{
+    if(HIDE.includes(o.name))o.visible=false;
+    if(ROOF.includes(o.name))roofN.push(o);
+    if(SYS.includes(o.name))sysN.push(o);
+    if(o.name===LIGHTS)lights.push(o);
+    if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
+      ms.forEach(m=>{m.side=THREE.DoubleSide;if(m.map)m.map.anisotropy=4});
+      const clear=ms.some(m=>m.transparent||m.opacity<1);
+      o.castShadow=!clear;o.receiveShadow=true;
+      let e=geo.get(o.geometry.uuid);if(!e){e=new THREE.EdgesGeometry(o.geometry,35);geo.set(o.geometry.uuid,e)}
+      o.add(new THREE.LineSegments(e,edgeMat))}
+  });
+  scene.add(root);
+  sysN.forEach(n=>n.visible=false);
+  $('load').remove();
+  const start=VIEWS.some(v=>v.id===location.hash.slice(1))?location.hash.slice(1):'outside';
+  go(start,true);
+},p=>{const mb=x=>(x/1048576).toFixed(1);
+  if(p.total){$('bar').style.width=(p.loaded/p.total*100)+'%';$('loadTxt').textContent=`กำลังโหลดโมเดลบ้าน ${mb(p.loaded)} / ${mb(p.total)} MB`}
+  else $('loadTxt').textContent=`กำลังโหลดโมเดลบ้าน ${mb(p.loaded)} MB`},
+err=>{$('load').classList.add('err');$('loadTxt').textContent='โหลดโมเดลไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง';console.error(err)});
+
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(curView?.id!==id)go(id)});
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);applyTheme();
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
