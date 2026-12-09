@@ -3,508 +3,220 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>บ้าน 7×6 ม. — โมเดล 3 มิติ</title>
-<meta name="claude:search" content="A mobile-first 3D viewer for a SketchUp model of a 7 by 6 metre stilt house. Visitors orbit, pan and zoom with touch, jump between saved scenes, switch tags and individual objects on or off, cut a horizontal section, and tap two points to measure. The model loads from a glTF (.glb) file. It looks like a full-screen model with a dock of scene chips and a bottom sheet of controls, similar to a web model viewer.">
+<title>บ้านยกพื้น 7×6 ม. 3 มิติ</title>
+<meta name="claude:search" content="Interactive 3D model of a small raised Thai house, 7 by 6 metres, with bedroom, living room, kitchen, bathroom, front balcony and a laundry shed with water tank and pump. Rotate, zoom and fly to each room on a phone; toggle the roof, room names, and plumbing and wiring. Looks like a SketchUp model viewer with outlined shapes on a soft sky.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;500;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Thai:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* VOICE: calm site-visit tool, a house shown to its owner and its builder
-   IDEA: the architect's drawing set — scenes are sheets, tags are overlay layers
-   PICTURE: the model itself, edge to edge, with nothing drawn over it
-   COLOUR and TYPE: paper white and ink, the roof's brick red as the one accent; IBM Plex Sans Thai
-   LAYOUT: phone first: canvas full screen, scene chips and tools in a bottom dock, controls in a sheet; side panel from 900px */
+/* VOICE: calm, clear, for a homeowner looking at their future house on a phone
+   IDEA: an architect's model on the table, which you turn in your hands, lift the roof off and look inside
+   PICTURE: the 3D house itself fills the whole screen; everything else floats over it lightly
+   COLOUR and TYPE: sky and timber: pale sky, warm teak accent, dark ink; IBM Plex Sans Thai
+   LAYOUT: full-screen canvas; title top left, toggles top right, room card and view chips along the bottom */
 :root{color-scheme:light dark;
---bg:light-dark(#fbfaf7,#16191d);--ink:light-dark(#1d1f21,#ecebe6);--mute:light-dark(#62656a,#a3a7ad);
---line:light-dark(#e4e0d7,#2c3137);--chip:light-dark(#f0ede6,#22272d);
---acc:light-dark(#a8382a,#ec7a66);--acc-ink:#fff;
---sky1:light-dark(#eef1f4,#2a3037);--sky2:light-dark(#cdd2d8,#121417);
---shadow:0 6px 24px rgb(0 0 0 / .14);--dock-h:132px}
+  --sky1:light-dark(#bcd7ea,#17202c);--sky2:light-dark(#eef2f2,#2a3340);
+  --ink:light-dark(#1d2226,#eef1f3);--mute:light-dark(#4d565d,#b4bcc3);
+  --panel:light-dark(rgba(255,255,255,.86),rgba(24,30,38,.84));--line:light-dark(rgba(29,34,38,.12),rgba(238,241,243,.14));
+  --teak:light-dark(#8a4f1d,#e0a46a);--teakInk:light-dark(#fff,#1b1208)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 *{box-sizing:border-box;min-width:0}
-html,body{height:100%;margin:0;overflow:hidden}
-body{background:var(--bg);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;-webkit-tap-highlight-color:transparent}
-button{font:inherit;color:inherit;touch-action:manipulation;cursor:pointer}
-button:focus-visible,input:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
-#app{position:fixed;inset:0;background:linear-gradient(var(--sky1),var(--sky2))}
-#c{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
-#labels{position:absolute;inset:0;pointer-events:none;overflow:hidden}
-.lbl{position:absolute;left:0;top:0;padding:3px 8px;border-radius:6px;font-size:13px;line-height:1.35;white-space:pre-line;max-width:200px;
- background:rgb(255 255 255 / .93);color:#1d1f21;border:1px solid rgb(0 0 0 / .12);box-shadow:0 1px 4px rgb(0 0 0 / .12);will-change:transform}
-.lbl.dim{background:#1d1f21;color:#fff;border-color:#1d1f21;white-space:nowrap}
-.lbl.ms{background:var(--acc);color:#fff;border-color:transparent;font-weight:600;white-space:nowrap}
-.top{position:absolute;top:calc(10px + env(safe-area-inset-top));left:calc(10px + env(safe-area-inset-left));right:calc(10px + env(safe-area-inset-right));display:flex;gap:8px;align-items:flex-start;pointer-events:none}
-.card{background:var(--bg);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow)}
-.ttl{pointer-events:auto;padding:8px 14px;max-width:min(70vw,420px)}
-.ttl h1{font-size:17px;line-height:1.25;margin:0;font-weight:600}
-.ttl p{margin:0;font-size:13px;color:var(--mute)}
-.top .sp{flex:1}
-.ib{pointer-events:auto;width:44px;height:44px;display:grid;place-items:center;border-radius:12px;padding:0}
-.ib svg,.tb svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
-.dock{position:absolute;left:0;right:0;bottom:0;padding:8px max(10px,env(safe-area-inset-left)) calc(8px + env(safe-area-inset-bottom));display:grid;gap:8px;pointer-events:none}
-.scenes{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;pointer-events:auto;padding:2px;scrollbar-width:none}
-.scenes::-webkit-scrollbar{display:none}
-.sc{flex:none;scroll-snap-align:start;min-height:48px;padding:6px 14px;border-radius:12px;border:1px solid var(--line);background:var(--bg);box-shadow:var(--shadow);text-align:left;max-width:240px}
-.sc small{display:block;font-size:13px;color:var(--mute);line-height:1.2}
-.sc span{display:block;font-size:15px;font-weight:500;line-height:1.3;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.sc[aria-pressed=true]{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-.sc[aria-pressed=true] small{color:inherit;opacity:.85}
-.tools{pointer-events:auto;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));padding:4px;gap:2px}
-.tb{min-height:52px;border:0;background:none;border-radius:10px;display:grid;justify-items:center;align-content:center;gap:2px;font-size:13px;padding:4px 2px}
-.tb[aria-pressed=true]{background:var(--acc);color:var(--acc-ink)}
-#sheet{position:absolute;left:0;right:0;bottom:0;max-height:64dvh;display:flex;flex-direction:column;border-radius:18px 18px 0 0;border-bottom:0;padding-bottom:env(safe-area-inset-bottom);transform:translateY(105%);transition:transform .25s ease;z-index:5}
-#sheet.open{transform:none}
-.sh-h{display:flex;align-items:center;gap:6px;padding:8px 8px 6px 14px;border-bottom:1px solid var(--line)}
-.seg{display:flex;flex:1;background:var(--chip);border-radius:10px;padding:3px;gap:2px}
-.seg button{flex:1;min-height:40px;border:0;border-radius:8px;background:none;font-size:15px;color:var(--mute)}
-.seg button[aria-selected=true],.seg button[aria-pressed=true]{background:var(--bg);color:var(--ink);font-weight:600;box-shadow:0 1px 3px rgb(0 0 0 / .12)}
-.ib.plain{border:0;background:none;box-shadow:none}
-.pane{overflow-y:auto;padding:8px 14px 16px;overscroll-behavior:contain}
-.pane[hidden]{display:none}
-.row{display:flex;align-items:center;gap:10px;min-height:48px;border-bottom:1px solid var(--line)}
-.row:last-child{border-bottom:0}
-.row .nm{flex:1;font-size:15px;line-height:1.3;overflow-wrap:anywhere}
-.row .nm small{display:block;color:var(--mute);font-size:13px}
-.sw{width:16px;height:16px;border-radius:4px;flex:none;border:1px solid rgb(0 0 0 / .2)}
-.tg{flex:none;width:50px;height:30px;border-radius:15px;border:0;background:var(--line);position:relative;padding:0}
-.tg::after{content:"";position:absolute;top:3px;left:3px;width:24px;height:24px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgb(0 0 0 / .3);transition:transform .15s}
-.tg[aria-checked=true]{background:var(--acc)}
-.tg[aria-checked=true]::after{transform:translateX(20px)}
-.tg{box-shadow:inset 0 0 0 1px rgb(0 0 0 / .08)}
-.lnk{border:0;background:none;color:var(--acc);font-size:14px;min-height:44px;padding:0 6px;font-weight:500}
-.car{width:36px;height:44px;border:0;background:none;display:grid;place-items:center;padding:0;color:var(--mute)}
-.car svg{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:2;transition:transform .15s}
-.car[aria-expanded=true] svg{transform:rotate(90deg)}
-.kids{padding-left:22px}
-.kids[hidden]{display:none}
-.bar{display:flex;gap:6px;flex-wrap:wrap;align-items:center;padding:4px 0 8px}
-.search{flex:1 1 180px;min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--chip);color:var(--ink);padding:0 12px;font:inherit;font-size:16px}
-h3{font-size:13px;color:var(--mute);font-weight:500;margin:14px 0 4px}
-.grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
-.btn{min-height:44px;border:1px solid var(--line);border-radius:10px;background:var(--chip);font-size:15px;padding:4px 8px}
-.btn.on{background:var(--acc);color:var(--acc-ink);border-color:var(--acc)}
-input[type=range]{width:100%;accent-color:var(--acc);height:44px}
-.val{font-variant-numeric:tabular-nums;font-weight:600;white-space:nowrap}
-#info{position:absolute;left:10px;right:10px;bottom:calc(var(--dock-h) + 6px);padding:10px 8px 10px 14px;display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-#info[hidden],#hint[hidden]{display:none}
-#info .nm{flex:1 1 100%;font-size:15px;font-weight:600;line-height:1.3;padding-right:40px}
-#info .btn{flex:1}
-#iX{position:absolute;top:2px;right:2px}
-#info .nm small{display:block;font-weight:400;color:var(--mute);font-size:13px}
-#info .btn{min-height:40px}
-#hint{position:absolute;left:50%;top:calc(76px + env(safe-area-inset-top));transform:translateX(-50%);padding:8px 14px;font-size:14px;text-align:center;width:max-content;max-width:calc(100vw - 20px);display:flex;align-items:center;gap:10px}
-#loader{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:9;transition:opacity .3s}
-#loader div{text-align:center}
-#loader b{display:block;font-size:20px;font-weight:600;margin-bottom:6px}
-#loader .pb{width:220px;height:6px;border-radius:3px;background:var(--line);overflow:hidden;margin:10px auto 6px}
-#loader .pb i{display:block;height:100%;width:0;background:var(--acc);transition:width .15s}
-#loader small{color:var(--mute);font-size:14px}
-@media (min-width:900px){
- #sheet{left:auto;top:calc(12px + env(safe-area-inset-top));right:12px;bottom:12px;width:360px;max-height:none;border-radius:16px;border-bottom:1px solid var(--line);transform:translateX(calc(100% + 24px))}
- #sheet.open{transform:none}
- .dock{right:auto;width:min(760px,calc(100vw - 400px));left:12px}
- #app.sheet-open .top{right:384px}
- #info{right:auto;width:min(520px,calc(100vw - 400px))}
-}
-@media (prefers-reduced-motion:reduce){#sheet,.tg::after,.car svg{transition:none}}
+html,body{height:100%;margin:0}
+body{background:linear-gradient(180deg,var(--sky1),var(--sky2) 70%);color:var(--ink);font:16px/1.5 "IBM Plex Sans Thai",system-ui,sans-serif;overflow:hidden;-webkit-tap-highlight-color:transparent}
+#app{position:fixed;inset:0}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block;touch-action:none}
+.glass{background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:16px;box-shadow:0 6px 24px rgba(0,0,0,.12)}
+.top{position:absolute;left:max(12px,env(safe-area-inset-left));top:max(12px,env(safe-area-inset-top));padding:10px 14px;max-width:calc(100% - 150px)}
+h1{font-size:20px;line-height:1.15;margin:0;font-weight:600}
+.top p{margin:2px 0 0;font-size:13px;color:var(--mute)}
+#toggles{position:absolute;right:max(12px,env(safe-area-inset-right));top:max(12px,env(safe-area-inset-top));display:flex;flex-direction:column;gap:6px;padding:6px}
+.tg{display:flex;align-items:center;gap:8px;min-height:44px;padding:0 12px;border:0;border-radius:11px;background:transparent;color:var(--ink);font:inherit;font-size:14px;cursor:pointer;text-align:start}
+.tg i{width:34px;height:20px;border-radius:10px;background:var(--line);position:relative;flex:none;transition:background .2s}
+.tg i::after{content:"";position:absolute;top:2px;left:2px;width:16px;height:16px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:transform .2s}
+.tg[aria-pressed=true] i{background:var(--teak)}.tg[aria-pressed=true] i::after{transform:translateX(14px)}
+button:focus-visible{outline:3px solid var(--teak);outline-offset:2px}
+.bottom{position:absolute;left:0;right:0;bottom:0;padding:0 0 max(10px,env(safe-area-inset-bottom));display:flex;flex-direction:column;gap:8px;pointer-events:none}
+.bottom>*{pointer-events:auto}
+#card{margin:0 max(12px,env(safe-area-inset-left));padding:12px 16px;max-width:420px}
+#card h2{margin:0;font-size:18px;line-height:1.2;font-weight:600;display:flex;gap:10px;align-items:baseline;flex-wrap:wrap}
+#card h2 span{font-size:14px;font-weight:400;color:var(--mute);white-space:nowrap}
+#card ul{margin:6px 0 0;padding-left:18px;font-size:14px;color:var(--mute)}
+#card li{margin:1px 0}
+.chips{display:flex;gap:8px;overflow-x:auto;scroll-snap-type:x mandatory;padding:4px max(12px,env(safe-area-inset-left));scrollbar-width:none}
+.chips::-webkit-scrollbar{display:none}
+.chip{flex:none;scroll-snap-align:start;min-height:44px;padding:0 16px;border-radius:22px;border:1px solid var(--line);background:var(--panel);backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);color:var(--ink);font:inherit;font-size:15px;cursor:pointer;white-space:nowrap}
+.chip[aria-current=true]{background:var(--teak);color:var(--teakInk);border-color:transparent;font-weight:600}
+#pins{position:absolute;inset:0;pointer-events:none;overflow:hidden}
+.pin{position:absolute;left:0;top:0;transform:translate(-50%,-50%);pointer-events:auto;border:0;cursor:pointer;font:inherit;font-size:14px;font-weight:600;color:var(--teakInk);background:var(--teak);padding:5px 12px;border-radius:14px;box-shadow:0 3px 10px rgba(0,0,0,.25);white-space:nowrap;min-height:32px}
+.pin::after{content:"";position:absolute;left:50%;bottom:-5px;width:10px;height:10px;background:inherit;transform:translateX(-50%) rotate(45deg);z-index:-1}
+#load{position:absolute;inset:0;display:grid;place-content:center;gap:12px;text-align:center;font-size:15px;color:var(--mute)}
+#load .bar{width:min(260px,70vw);height:6px;border-radius:3px;background:var(--line);overflow:hidden}
+#load .bar i{display:block;height:100%;width:0;background:var(--teak);transition:width .2s}
+#load.err{color:#b3261e}
+@media(max-width:600px){h1{font-size:17px}.top p{display:none}.tg{font-size:13px;padding:0 10px}#card{margin-right:12px}}
+@media(max-height:520px){#card ul{display:none}}
 </style>
-<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/"}}</script>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 </head>
 <body>
 <div id="app">
- <canvas id="c" aria-label="โมเดล 3 มิติของบ้าน ลากเพื่อหมุน"></canvas>
- <div id="labels"></div>
- <div class="top">
-  <div class="card ttl"><h1>บ้าน 7×6 ม.</h1><p id="sub">โมเดล SketchUp</p></div>
-  <div class="sp"></div>
-  <button class="card ib" id="bFit" aria-label="พอดีจอ" title="พอดีจอ"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
- </div>
- <div id="hint" class="card" hidden><span id="hintT"></span><button class="lnk" id="hintX">ล้าง</button></div>
- <div id="info" class="card" hidden>
-  <div class="nm" id="infoN"></div>
-  <button class="btn" id="iHide">ซ่อน</button>
-  <button class="btn" id="iIso">แยกดู</button>
-  <button class="btn" id="iFocus">ซูมไปที่</button>
-  <button class="ib plain" id="iX" aria-label="ปิด"><svg viewBox="0 0 24 24" style="width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
- </div>
- <nav class="dock" id="dock" aria-label="ซีนและเครื่องมือ">
-  <div class="scenes" id="scenes" role="toolbar" aria-label="ซีน"></div>
-  <div class="tools card">
-   <button class="tb" data-tab="tags" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 3 2 8l10 5 10-5-10-5zM2 13l10 5 10-5M2 17.5l10 5 10-5"/></svg>แท็ก</button>
-   <button class="tb" data-tab="objs" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M12 2 3 7v10l9 5 9-5V7l-9-5zM3 7l9 5 9-5M12 12v10"/></svg>วัตถุ</button>
-   <button class="tb" data-tab="view" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>มุมมอง</button>
-   <button class="tb" id="bMeasure" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 17 17 3l4 4L7 21l-4-4zM7 13l2 2M10 10l2 2M13 7l2 2"/></svg>วัดระยะ</button>
-   <button class="tb" id="bReset" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8M3 3v5h5"/></svg>รีเซ็ต</button>
+  <canvas id="c" aria-label="โมเดลบ้าน 3 มิติ ลากเพื่อหมุน"></canvas>
+  <div id="pins"></div>
+  <header class="top glass">
+    <h1>บ้านยกพื้น 7×6 ม.</h1>
+    <p>ลาก 1 นิ้วเพื่อหมุน · 2 นิ้วเพื่อซูมและเลื่อน</p>
+  </header>
+  <div id="toggles" class="glass">
+    <button class="tg" id="tRoof" aria-pressed="true"><i></i>หลังคา</button>
+    <button class="tg" id="tNames" aria-pressed="true"><i></i>ชื่อห้อง</button>
+    <button class="tg" id="tSys" aria-pressed="false"><i></i>ท่อ + ไฟ</button>
   </div>
- </nav>
- <section id="sheet" class="card" aria-label="ตัวเลือก">
-  <div class="sh-h">
-   <div class="seg" role="tablist">
-    <button role="tab" data-t="tags" aria-selected="true">แท็ก</button>
-    <button role="tab" data-t="objs" aria-selected="false">วัตถุ</button>
-    <button role="tab" data-t="view" aria-selected="false">มุมมอง</button>
-   </div>
-   <button class="ib plain" id="shX" aria-label="ปิดแผง"><svg viewBox="0 0 24 24" style="width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:2"><path d="M6 6l12 12M18 6 6 18"/></svg></button>
+  <div class="bottom">
+    <section id="card" class="glass" hidden><h2 id="cTitle"></h2><ul id="cList"></ul></section>
+    <nav class="chips" id="views" aria-label="มุมมอง"></nav>
   </div>
-  <div class="pane" id="p-tags" role="tabpanel">
-   <div class="bar"><button class="lnk" id="tAll">แสดงทั้งหมด</button><button class="lnk" id="tNone">ซ่อนทั้งหมด</button></div>
-   <div id="tagList"></div>
-  </div>
-  <div class="pane" id="p-objs" role="tabpanel" hidden>
-   <div class="bar"><input class="search" id="oq" type="search" placeholder="ค้นหาวัตถุ เช่น ประตู, Wall" aria-label="ค้นหาวัตถุ"><button class="lnk" id="oAll">แสดงทั้งหมด</button></div>
-   <div id="objList"></div>
-  </div>
-  <div class="pane" id="p-view" role="tabpanel" hidden>
-   <h3>มุมกล้อง</h3>
-   <div class="grid" id="views"></div>
-   <h3>การฉาย</h3>
-   <div class="seg" id="proj"><button data-p="persp" aria-pressed="true">เพอร์สเปกทีฟ</button><button data-p="ortho" aria-pressed="false">ขนาน (ผัง)</button></div>
-   <h3>การแสดงผล</h3>
-   <div class="row"><span class="nm">เส้นขอบ</span><button class="tg" role="switch" id="vEdges" aria-checked="true" aria-label="เส้นขอบ"></button></div>
-   <div class="row"><span class="nm">โปร่งแสง (X-ray)<small>มองทะลุผนังเห็นระบบภายใน</small></span><button class="tg" role="switch" id="vXray" aria-checked="false" aria-label="โปร่งแสง"></button></div>
-   <div class="row"><span class="nm">ตัดระดับ (Section)<small>ตัดโมเดลแนวนอน ดูผังจากด้านบน</small></span><button class="tg" role="switch" id="vCut" aria-checked="false" aria-label="ตัดระดับ"></button></div>
-   <div id="cutBox" hidden>
-    <div class="bar"><span>ตัดที่ระดับ</span><span class="val" id="cutV"></span><span class="sp" style="flex:1"></span><button class="lnk" id="cutPlan">ผังชั้นบ้าน</button></div>
-    <input type="range" id="cutR" min="0" max="1000" value="1000" aria-label="ความสูงที่ตัด">
-   </div>
-  </div>
- </section>
- <div id="loader"><div><b>กำลังเปิดโมเดลบ้าน</b><div class="pb"><i id="pbar"></i></div><small id="ptext">กำลังโหลด…</small></div></div>
+  <div id="load"><div class="bar"><i id="bar"></i></div><span id="loadTxt">กำลังโหลดโมเดลบ้าน…</span></div>
 </div>
 <script type="module">
 import * as THREE from 'three';
 import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 {
-const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
-const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const RM=matchMedia('(prefers-reduced-motion: reduce)').matches;
-const mb=n=>(n/1048576).toFixed(1);
-const metres=mm=>(mm/1000).toLocaleString('th-TH',{minimumFractionDigits:2,maximumFractionDigits:2})+' ม.';
+const $=id=>document.getElementById(id);
+// SketchUp world mm (z up) -> three metres (y up)
+const W=(x,y,z)=>new THREE.Vector3(x/1000,z/1000,-y/1000);
+const F=1500; // floor level of the house above ground
+const ROOMS={
+  bedroom:{name:'ห้องนอน',size:'3.5 × 3 ม.',pin:[3750,4600,F+300],items:['เตียง 6 ฟุต หัวเตียงชิดผนังฝั่งระเบียง','ตู้เสื้อผ้าบานเลื่อน 1.5 ม. ที่มุมห้อง','แอร์ติดผนัง และหน้าต่างบานเลื่อน 2 บาน']},
+  living:{name:'ห้องนั่งเล่น',size:'3.5 × 3 ม.',pin:[3750,1500,F+300],items:['โซฟา 3 ที่นั่ง โต๊ะกลาง พรม','ชั้นวางทีวี','ประตูเข้าบ้านจากระเบียง']},
+  kitchen:{name:'ห้องครัว',size:'2 × 4 ม.',pin:[1000,2200,F+300],items:['เคาน์เตอร์ ซิงก์ล้างจาน','เตาแก๊ส 2 หัว ถังแก๊สวางใต้เตา','ตู้เย็น']},
+  bath:{name:'ห้องน้ำ',size:'2 × 2 ม.',pin:[1000,5000,F+300],items:['ฝักบัว + เครื่องทำน้ำอุ่น กั้นกระจก','อ่างล้างหน้า ตู้แขวน กระจกพร้อมไฟ','ชักโครก']},
+  balcony:{name:'ระเบียง',size:'1.5 × 6 ม.',pin:[6250,3000,F+300],items:['ทางเข้าบ้าน มีหลังคาปีกนกคลุม','บันไดหักกลับ 9 ขั้น มีชานพัก อยู่มุมขวา']},
+  shed:{name:'เพิงซักผ้า',size:'1.8 × 1.9 ม.',pin:[-2180,6750,1500],items:['เครื่องซักผ้าฝาหน้า 8 กก. หันหน้าไปหน้าบ้าน','ถังเก็บน้ำ 1,000 ลิตร และปั๊มน้ำ','หลังคาเมทัลชีท ปลั๊กกันน้ำ 2 จุด']}
+};
+const VIEWS=[
+  {id:'outside',name:'ภายนอก',eye:[19000,15500,5200],at:[3200,3300,2600],roof:true},
+  {id:'overview',name:'ภาพรวม',eye:[10500,-7500,11500],at:[2300,3300,1300],roof:false},
+  {id:'plan',name:'ผังมุมบน',eye:[2575,3850,19000],at:[2575,3950,1500],roof:false,plan:true},
+  {id:'bedroom',name:'ห้องนอน',eye:[2300,3250,5200],at:[4300,5000,1500],roof:false,room:'bedroom'},
+  {id:'living',name:'ห้องนั่งเล่น',eye:[4700,2900,4700],at:[3500,900,1500],roof:false,room:'living'},
+  {id:'kitchen',name:'ห้องครัว',eye:[1300,3600,4500],at:[800,600,1900],roof:false,room:'kitchen'},
+  {id:'bath',name:'ห้องน้ำ',eye:[1600,4200,4700],at:[700,5500,1900],roof:false,room:'bath'},
+  {id:'balcony',name:'ระเบียง',eye:[12500,-3200,2500],at:[6300,3300,2400],roof:true,room:'balcony'},
+  {id:'shed',name:'เพิงซักผ้า',eye:[1400,9200,2700],at:[-2100,6700,700],roof:true,room:'shed'},
+  {id:'back',name:'ด้านหลัง',eye:[-11000,-6500,4300],at:[500,3500,2000],roof:true}
+];
+// GLTFLoader renames nodes (spaces -> _), so compare with the same rule
+const S=n=>THREE.PropertyBinding.sanitizeNodeName(n);
+const ROOF=['Main roof (gable, ridge to front)','Front skirt roof (ปีกนก)','Gable walls + infill'].map(S);
+const SYS=['ระบบประปา (Plumbing)','Wiring (along walls)','ระบบไฟฟ้าภายนอก (สายเมน หลักดิน วงจรเพิง)'].map(S);
+const HIDE=['ชื่อห้อง (สำหรับลูกค้า)','ชื่อจุด (เฉพาะผัง)','ป้ายระบบประปา'].map(S);
+const LIGHTS=S('Ceiling lights');
 
-// home.glb is metres / Y up (glTF). The viewer works in SketchUp's frame (mm, Z up):
-// the loaded scene sits in a group rotated +90° about X and scaled ×1000.
-const toV=p=>[p[0]*1000,-p[2]*1000,p[1]*1000];
-const gltf=await new Promise((ok,fail)=>new GLTFLoader().load('/house-v2/home.glb',ok,e=>{
-  const total=e.total||0; $('#ptext').textContent=total?`${mb(e.loaded)} / ${mb(total)} MB`:`${mb(e.loaded)} MB`;
-  $('#pbar').style.width=(total?Math.min(100,e.loaded/total*100):Math.min(95,e.loaded/13e3))+'%';
- },fail)).catch(e=>{ $('#ptext').textContent='โหลดโมเดลไม่สำเร็จ: '+(e.message||e); throw e; });
-const X=gltf.scene.userData;
-const D={tags:X.tags,objects:X.objects,
- scenes:X.scenes.map(s=>({name:s.name,eye:toV(s.eye),target:toV(s.target),persp:s.perspective,fov:s.fov,height:s.height&&s.height*1000,hidden:s.hiddenTags})),
- texts:X.texts.map(t=>t.kind==='dim'?{...t,a:toV(t.a),b:toV(t.b)}:{...t,p:toV(t.p)})};
-
-/* ---------- three setup ---------- */
-const canvas=$('#c');
+const canvas=$('c');
 const renderer=new THREE.WebGLRenderer({canvas,antialias:true,alpha:true});
 renderer.setPixelRatio(Math.min(devicePixelRatio,2));
-renderer.localClippingEnabled=true;
+renderer.shadowMap.enabled=true;renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 const scene=new THREE.Scene();
-scene.add(new THREE.HemisphereLight(0xffffff,0x8d8a80,2.1));
-const sun=new THREE.DirectionalLight(0xffffff,1.5); sun.position.set(-0.45,-0.8,1); scene.add(sun);
-const sun2=new THREE.DirectionalLight(0xffffff,0.5); sun2.position.set(0.6,0.7,0.4); scene.add(sun2);
-const persp=new THREE.PerspectiveCamera(45,1,80,400000); persp.up.set(0,0,1);
-const HH=6000;
-const ortho=new THREE.OrthographicCamera(-HH,HH,HH,-HH,-400000,400000); ortho.up.set(0,0,1);
-let cam=persp;
-const controls=new OrbitControls(persp,canvas);
-controls.enableDamping=true; controls.dampingFactor=.12; controls.screenSpacePanning=true;
-controls.zoomToCursor=true; controls.maxDistance=150000; controls.minDistance=200;
-const clipPlane=new THREE.Plane(new THREE.Vector3(0,0,-1),1e9), clip=[clipPlane];
+const camera=new THREE.PerspectiveCamera(45,1,0.1,400);
+const controls=new OrbitControls(camera,canvas);
+controls.enableDamping=true;controls.dampingFactor=.09;controls.maxPolarAngle=Math.PI*.495;controls.minDistance=1.2;controls.maxDistance=60;
+scene.add(new THREE.HemisphereLight(0xeaf3ff,0x8a7a64,1.25));
+const sun=new THREE.DirectionalLight(0xfff4e2,2.1);sun.position.copy(W(14000,-9000,16000));sun.target.position.copy(W(2500,3500,0));
+sun.castShadow=true;sun.shadow.mapSize.set(2048,2048);Object.assign(sun.shadow.camera,{left:-14,right:14,top:14,bottom:-14,near:1,far:60});sun.shadow.bias=-.0004;sun.shadow.normalBias=.02;
+scene.add(sun,sun.target);
+const groundMat=new THREE.MeshStandardMaterial({color:0xd8d3c8,roughness:1,transparent:true,opacity:1});
+const ground=new THREE.Mesh(new THREE.CircleGeometry(40,64),groundMat);ground.rotation.x=-Math.PI/2;ground.receiveShadow=true;scene.add(ground);
+const dark=()=>{const t=document.documentElement.dataset.theme;return t?t==='dark':matchMedia('(prefers-color-scheme: dark)').matches};
+const applyTheme=()=>{groundMat.color.set(dark()?0x3b4048:0xd8d3c8);dirty=true};
 
-const tagOn=D.tags.map(t=>t.visible||t.l0);
-const objOn=D.objects.map(()=>true);
-const anc=D.objects.map((o,i)=>{const a=[i];let p=o.parent;while(p>=0){a.push(p);p=D.objects[p].parent}return a});
-const inSub=(obj,root)=>obj>=0&&anc[obj].includes(root);
-const objVis=i=>i<0||anc[i].every(j=>objOn[j]);
-let isolated=null, showEdges=true, xray=false, selected=null;
+let dirty=true,tween=null,lights=[],roofN=[],sysN=[],curView=null;
+const state={roof:true,names:true,sys:false};
+const edgeMat=new THREE.LineBasicMaterial({color:0x1b1b1b,transparent:true,opacity:.5});
 
-const items=[]; // {kind,tags,obj,node,el,p,box}
-const edgeMat=new THREE.LineBasicMaterial({color:0x1d1f21,transparent:true,opacity:.62,clippingPlanes:clip});
-const root=new THREE.Group(); root.rotation.x=Math.PI/2; root.scale.setScalar(1000);
-root.add(gltf.scene); scene.add(root); root.updateMatrixWorld(true);
-gltf.scene.traverse(n=>{
- const x=n.userData;
- if(x.kind==='faces'&&n.isMesh){
-  const glass=x.alpha<1;
-  n.material=new THREE.MeshLambertMaterial({vertexColors:true,side:THREE.DoubleSide,flatShading:true,transparent:glass,opacity:glass?x.alpha:1,depthWrite:!glass,
-   polygonOffset:true,polygonOffsetFactor:1,polygonOffsetUnits:1,clippingPlanes:clip});
-  n.material.userData.glass=glass; n.renderOrder=glass?2:0;
-  items.push({kind:'mesh',tags:x.tags,obj:x.obj,node:n,box:new THREE.Box3().setFromObject(n)}); n.userData.item=items.at(-1);
- } else if(x.kind==='edges'&&n.isLineSegments){
-  n.material=edgeMat; items.push({kind:'line',tags:x.tags,obj:x.obj,node:n});
- }
-});
-const labelsEl=$('#labels');
-const dimMat=new THREE.LineBasicMaterial({color:0x1d1f21,clippingPlanes:clip});
-for(const t of D.texts){
- const el=document.createElement('div'); el.className='lbl'+(t.kind==='dim'?' dim':''); el.textContent=t.text; labelsEl.append(el);
- let p, node=null;
- if(t.kind==='dim'){
-  const a=new THREE.Vector3(...t.a), b=new THREE.Vector3(...t.b); p=a.clone().add(b).multiplyScalar(.5);
-  const dir=b.clone().sub(a).normalize(), up=Math.abs(dir.z)>.9?new THREE.Vector3(1,0,0):new THREE.Vector3(0,0,1);
-  const tk=new THREE.Vector3().crossVectors(dir,up).normalize().multiplyScalar(120).add(up.clone().multiplyScalar(120));
-  const g=new THREE.BufferGeometry().setFromPoints([a,b,a.clone().sub(tk),a.clone().add(tk),b.clone().sub(tk),b.clone().add(tk)]);
-  node=new THREE.LineSegments(g,dimMat); scene.add(node);
- } else p=new THREE.Vector3(...t.p);
- items.push({kind:'text',tags:t.tags,obj:t.obj,node,el,p});
-}
-const meshItems=items.filter(i=>i.kind==='mesh');
-const fullBox=new THREE.Box3(); meshItems.forEach(i=>fullBox.union(i.box));
-const ground=X.groundY*1000; // SketchUp origin z=0 in viewer coords
+function resize(){const w=innerWidth,h=innerHeight;renderer.setSize(w,h,false);camera.aspect=w/h;camera.fov=w<h?55:45;camera.updateProjectionMatrix();dirty=true}
+addEventListener('resize',resize);resize();
+controls.addEventListener('change',()=>dirty=true);
 
-/* ---------- visibility ---------- */
-const itemVis=it=>it.tags.every(t=>tagOn[t])&&objVis(it.obj)&&(isolated===null||inSub(it.obj,isolated));
-function refresh(){
- for(const it of items){
-  const v=itemVis(it); it.vis=v;
-  if(it.kind==='line') it.node.visible=v&&showEdges;
-  else if(it.node) it.node.visible=v;
- }
- for(const it of meshItems){
-  const m=it.node.material, sel=selected!==null&&inSub(it.obj,selected);
-  m.emissive.setHex(sel?0x5a1a10:0);
-  const tr=xray||m.userData.glass;
-  m.transparent=tr; m.opacity=m.userData.glass?(xray?.2:.4):(xray?.28:1); m.depthWrite=!tr; m.needsUpdate=true;
- }
- edgeMat.opacity=xray?.35:.62;
- syncTagUI(); syncObjUI(); req();
+// view chips
+$('views').innerHTML=VIEWS.map(v=>`<button class="chip" data-v="${v.id}">${v.name}</button>`).join('');
+$('views').addEventListener('click',e=>{const b=e.target.closest('.chip');if(b)go(b.dataset.v)});
+// pins
+const pinEls=Object.entries(ROOMS).map(([k,r])=>{const b=document.createElement('button');b.className='pin';b.textContent=r.name;b.onclick=()=>go(k);$('pins').append(b);return {el:b,p:W(...r.pin)}});
+
+function setRoof(on){state.roof=on;$('tRoof').setAttribute('aria-pressed',on);roofN.forEach(n=>n.visible=on);dirty=true}
+function setSys(on){state.sys=on;$('tSys').setAttribute('aria-pressed',on);sysN.forEach(n=>n.visible=on);groundMat.opacity=on?.35:1;groundMat.depthWrite=!on;dirty=true}
+function setNames(on){state.names=on;$('tNames').setAttribute('aria-pressed',on);dirty=true}
+$('tRoof').onclick=()=>setRoof(!state.roof);
+$('tSys').onclick=()=>setSys(!state.sys);
+$('tNames').onclick=()=>setNames(!state.names);
+
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+function go(id,instant){
+  const v=VIEWS.find(x=>x.id===id);if(!v)return;curView=v;
+  document.querySelectorAll('.chip').forEach(c=>c.setAttribute('aria-current',c.dataset.v===id));
+  document.querySelector(`.chip[data-v="${id}"]`)?.scrollIntoView({inline:'nearest',block:'nearest',behavior:reduce?'auto':'smooth'});
+  setRoof(v.roof);lights.forEach(n=>n.visible=!v.plan);
+  const r=ROOMS[v.room];$('card').hidden=!r;
+  if(r){$('cTitle').innerHTML='';$('cTitle').append(r.name);const s=document.createElement('span');s.textContent=r.size;$('cTitle').append(s);
+    $('cList').innerHTML='';r.items.forEach(t=>{const li=document.createElement('li');li.textContent=t;$('cList').append(li)})}
+  const to={p:W(...v.eye),t:W(...v.at)};
+  // portrait phones see less width: back the camera off along the same line
+  const a=innerWidth/innerHeight;
+  if(v.plan){ // fit house, shed and stair (about 11.7 x 8.5 m)
+    const vf=camera.fov*Math.PI/360,hf=Math.atan(Math.tan(vf)*a);
+    const d=Math.max(6.6/Math.tan(hf),4.9/Math.tan(vf));to.p.copy(to.t).add(new THREE.Vector3(0,d,.01));}
+  else if(a<1.3)to.p.sub(to.t).multiplyScalar(Math.min(1.35,(1.3/a)**.3)).add(to.t);
+  if(instant||reduce){camera.position.copy(to.p);controls.target.copy(to.t);controls.update();dirty=true;return}
+  tween={t0:performance.now(),d:1100,fp:camera.position.clone(),ft:controls.target.clone(),...to};
+  try{history.replaceState(null,'','#'+id)}catch(e){}
 }
 
-/* ---------- render loop + labels ---------- */
-let need=true, tween=null;
-const req=()=>{need=true};
-controls.addEventListener('change',req);
-const v3=new THREE.Vector3();
-function placeLabels(){
- // labels that would overlap one already placed are hidden, nearest first
- const w=canvas.clientWidth,h=canvas.clientHeight,cz=clipPlane.constant, cand=[], placed=[];
- for(const it of items){ if(it.kind!=='text'&&it.kind!=='ms') continue;
-  let show=it.kind==='ms'||it.vis;
-  if(show){ v3.copy(it.p).project(cam); show=v3.z<1&&v3.z>-1&&Math.abs(v3.x)<1.1&&Math.abs(v3.y)<1.1&&(it.kind==='ms'||it.p.z<=cz+1); }
-  if(!show){ if(it.el.style.display!=='none') it.el.style.display='none'; continue; }
-  if(!it.w){ it.el.style.display=''; it.w=it.el.offsetWidth; it.h=it.el.offsetHeight; }
-  cand.push({it,x:(v3.x+1)/2*w,y:(1-v3.y)/2*h,z:it.kind==='ms'?-2:v3.z});
- }
- cand.sort((a,b)=>a.z-b.z);
- for(const c of cand){
-  const r={l:c.x-c.it.w/2-2,r:c.x+c.it.w/2+2,t:c.y-c.it.h-2,b:c.y+2};
-  if(placed.some(p=>r.l<p.r&&r.r>p.l&&r.t<p.b&&r.b>p.t)){ c.it.el.style.display='none'; continue; }
-  placed.push(r); c.it.el.style.display='';
-  c.it.el.style.transform=`translate(${c.x.toFixed(1)}px,${c.y.toFixed(1)}px) translate(-50%,-100%)`;
- }
-}
-function resize(){
- const w=canvas.clientWidth,h=canvas.clientHeight; renderer.setSize(w,h,false);
- persp.aspect=w/h; persp.updateProjectionMatrix();
- ortho.left=-HH*w/h; ortho.right=HH*w/h; ortho.updateProjectionMatrix(); setOffset();
-}
-// keep the model centred in the part of the screen the sheet leaves free
-function setOffset(){
- const w=canvas.clientWidth,h=canvas.clientHeight,sh=document.getElementById('sheet'),open=sh.classList.contains('open');
- const ox=open&&innerWidth>=900?190:0, oy=open&&innerWidth<900?sh.offsetHeight/2:0;
- for(const c of [persp,ortho]){ if(ox||oy) c.setViewOffset(w,h,ox,oy,w,h); else c.clearViewOffset(); }
- req();
-}
-const ease=k=>k<.5?2*k*k:1-((-2*k+2)**2)/2;
 function loop(now){
- requestAnimationFrame(loop);
- if(tween){ const k=Math.min(1,(now-tween.t)/tween.d), e=ease(k);
-  cam.position.lerpVectors(tween.p0,tween.p1,e); controls.target.lerpVectors(tween.g0,tween.g1,e);
-  if(cam.isOrthographicCamera){cam.zoom=tween.z0+(tween.z1-tween.z0)*e; cam.updateProjectionMatrix();}
-  if(k>=1) tween=null; need=true; }
- if(controls.update()) need=true;
- if(need){ need=false; renderer.render(scene,cam); placeLabels(); }
-}
-new ResizeObserver(resize).observe(canvas);
-
-/* ---------- camera helpers ---------- */
-function useCam(kind){
- const want=kind==='ortho'?ortho:persp; if(want===cam) return;
- const tgt=controls.target, d=cam.position.distanceTo(tgt), half=Math.tan(THREE.MathUtils.degToRad(persp.fov/2));
- if(want===ortho){ const vh=2*d*half; ortho.zoom=2*HH/vh; ortho.position.copy(cam.position); }
- else { const vh=2*HH/ortho.zoom, nd=vh/(2*half); persp.position.copy(tgt).add(cam.position.clone().sub(tgt).normalize().multiplyScalar(nd)); }
- want.updateProjectionMatrix(); cam=want; controls.object=cam; controls.update();
- $$('#proj button').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.p===kind))); req();
-}
-function flyTo(pos,tgt,zoom){
- tween={t:performance.now(),d:RM?1:700,p0:cam.position.clone(),p1:pos,g0:controls.target.clone(),g1:tgt,z0:cam.zoom,z1:zoom??cam.zoom}; req();
-}
-function visBox(filter){
- const b=new THREE.Box3();
- for(const it of meshItems) if(it.vis&&(!filter||filter(it))) b.union(it.box);
- if(clipPlane.constant<fullBox.max.z&&!b.isEmpty()) b.max.z=Math.min(b.max.z,clipPlane.constant);
- return b.isEmpty()?fullBox.clone():b;
-}
-function fit(box,dir){
- const s=box.getBoundingSphere(new THREE.Sphere()), a=canvas.clientWidth/canvas.clientHeight;
- dir=(dir||cam.position.clone().sub(controls.target)).clone().normalize();
- if(Math.abs(dir.z)>.999) dir.set(0,-.002,1).normalize();
- if(cam.isOrthographicCamera){ const need=2*s.radius*1.08*Math.max(1,1/a); flyTo(s.center.clone().add(dir.multiplyScalar(s.radius*3)),s.center,2*HH/need); }
- else { const v=THREE.MathUtils.degToRad(persp.fov), f=Math.min(v,2*Math.atan(Math.tan(v/2)*a)), d=s.radius*1.05/Math.sin(f/2);
-  flyTo(s.center.clone().add(dir.multiplyScalar(d)),s.center); }
+  requestAnimationFrame(loop);
+  if(tween){let k=Math.min(1,(now-tween.t0)/tween.d);k=k<.5?4*k*k*k:1-(-2*k+2)**3/2;
+    camera.position.lerpVectors(tween.fp,tween.p,k);controls.target.lerpVectors(tween.ft,tween.t,k);if(k>=1)tween=null;dirty=true}
+  controls.update();
+  if(!dirty)return;dirty=false;
+  renderer.render(scene,camera);
+  const w=innerWidth,h=innerHeight,v=new THREE.Vector3();
+  for(const p of pinEls){v.copy(p.p).project(camera);
+    const show=state.names&&!state.roof&&v.z<1&&Math.abs(v.x)<1.05&&Math.abs(v.y)<1.05;
+    p.el.style.display=show?'':'none';
+    if(show)p.el.style.transform=`translate(${(v.x+1)/2*w}px,${(1-v.y)/2*h}px) translate(-50%,-100%)`}
 }
 
-/* ---------- scenes ---------- */
-const scenesEl=$('#scenes');
-const sceneList=[{name:'ภาพรวม - ทั้งหลัง',overview:true},...D.scenes];
-scenesEl.innerHTML=sceneList.map((s,i)=>{const [a,...b]=s.name.split(' - ');const main=b.length?b.join(' - '):a, sm=b.length?a:'ซีน';
- return `<button class="sc" data-i="${i}" aria-pressed="false"><small>${esc(sm)}</small><span>${esc(main)}</span></button>`}).join('');
-let curScene=-1;
-function goScene(i){
- const s=sceneList[i]; if(!s) return; curScene=i; clearSel(); isolated=null;
- $$('.sc').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.i===i)));
- scenesEl.children[i]?.scrollIntoView({block:'nearest',inline:'nearest',behavior:RM?'auto':'smooth'});
- if(s.overview){ D.tags.forEach((t,k)=>tagOn[k]=t.visible||t.l0); refresh(); useCam('persp'); persp.fov=45; persp.updateProjectionMatrix(); fit(visBox(),new THREE.Vector3(1,-1.25,.95)); return; }
- D.tags.forEach((t,k)=>tagOn[k]=!s.hidden.includes(k)); refresh();
- const eye=new THREE.Vector3(...s.eye), tgt=new THREE.Vector3(...s.target), a=canvas.clientWidth/canvas.clientHeight, REF=1.6;
- if(s.persp){
-  useCam('persp'); const half=Math.tan(THREE.MathUtils.degToRad(s.fov/2)), wantH=half*REF; let fov=s.fov, k=1;
-  if(a<REF){ fov=Math.min(70,THREE.MathUtils.radToDeg(2*Math.atan(wantH/a))); k=wantH/(Math.tan(THREE.MathUtils.degToRad(fov/2))*a); }
-  persp.fov=fov; persp.updateProjectionMatrix();
-  flyTo(tgt.clone().add(eye.clone().sub(tgt).multiplyScalar(k)),tgt);
- } else {
-  useCam('ortho'); const dir=eye.clone().sub(tgt); if(Math.abs(dir.clone().normalize().z)>.999) dir.y-=dir.length()*.002;
-  const h=(s.height||12000)*Math.max(1,REF/a); flyTo(tgt.clone().add(dir),tgt,2*HH/h);
- }
-}
-scenesEl.addEventListener('click',e=>{const b=e.target.closest('.sc'); if(!b)return; const id='scene-'+b.dataset.i;
- if(location.hash==='#'+id) goScene(+b.dataset.i); else location.hash=id;});
-addEventListener('hashchange',()=>{const m=/^#scene-(\d+)$/.exec(location.hash); if(m) goScene(+m[1]);});
+const loader=new GLTFLoader();
+// the model is an artifact asset; a local test server serves the same file beside the page
+const SRC=location.hostname==='localhost'?'house.glb':'/_blob/7c190df43cc2968962fac24cc4a707d4';
+loader.load(SRC,g=>{
+  const root=g.scene;const geo=new Map();
+  root.traverse(o=>{
+    if(HIDE.includes(o.name))o.visible=false;
+    if(ROOF.includes(o.name))roofN.push(o);
+    if(SYS.includes(o.name))sysN.push(o);
+    if(o.name===LIGHTS)lights.push(o);
+    if(o.isMesh){const ms=Array.isArray(o.material)?o.material:[o.material];
+      ms.forEach(m=>{m.side=THREE.DoubleSide;if(m.map)m.map.anisotropy=4});
+      const clear=ms.some(m=>m.transparent||m.opacity<1);
+      o.castShadow=!clear;o.receiveShadow=true;
+      let e=geo.get(o.geometry.uuid);if(!e){e=new THREE.EdgesGeometry(o.geometry,35);geo.set(o.geometry.uuid,e)}
+      o.add(new THREE.LineSegments(e,edgeMat))}
+  });
+  scene.add(root);
+  sysN.forEach(n=>n.visible=false);
+  $('load').remove();
+  const start=VIEWS.some(v=>v.id===location.hash.slice(1))?location.hash.slice(1):'outside';
+  go(start,true);
+},p=>{const mb=x=>(x/1048576).toFixed(1);
+  if(p.total){$('bar').style.width=(p.loaded/p.total*100)+'%';$('loadTxt').textContent=`กำลังโหลดโมเดลบ้าน ${mb(p.loaded)} / ${mb(p.total)} MB`}
+  else $('loadTxt').textContent=`กำลังโหลดโมเดลบ้าน ${mb(p.loaded)} MB`},
+err=>{$('load').classList.add('err');$('loadTxt').textContent='โหลดโมเดลไม่สำเร็จ ลองรีเฟรชหน้านี้อีกครั้ง';console.error(err)});
 
-/* ---------- tags UI ---------- */
-const tagIdx=D.tags.map((t,i)=>i).filter(i=>!D.tags[i].l0);
-$('#tagList').innerHTML=tagIdx.map(i=>{const t=D.tags[i];return `<div class="row"><span class="sw" style="background:rgb(${t.color.join(',')})"></span><span class="nm">${esc(t.name)}</span><button class="tg" role="switch" data-tag="${i}" aria-checked="false" aria-label="${esc(t.name)}"></button></div>`}).join('');
-function syncTagUI(){ $$('[data-tag]').forEach(b=>b.setAttribute('aria-checked',String(tagOn[+b.dataset.tag]))); }
-$('#tagList').addEventListener('click',e=>{const b=e.target.closest('[data-tag]'); if(!b)return; const i=+b.dataset.tag; tagOn[i]=!tagOn[i]; refresh();});
-$('#tAll').onclick=()=>{tagIdx.forEach(i=>tagOn[i]=true);refresh()};
-$('#tNone').onclick=()=>{tagIdx.forEach(i=>tagOn[i]=false);refresh()};
-
-/* ---------- objects UI ---------- */
-const kids=D.objects.map((_,i)=>D.objects.map((o,j)=>o.parent===i?j:-1).filter(j=>j>=0));
-const objRow=(i,sub)=>{const o=D.objects[i], k=kids[i].length;
- return `<div class="row" data-row="${i}">${k?`<button class="car" data-car="${i}" aria-expanded="false" aria-label="แสดงรายการย่อย"><svg viewBox="0 0 24 24"><path d="M9 6l6 6-6 6"/></svg></button>`:''}
- <span class="nm">${esc(o.name)}${sub?`<small>${esc(sub)}</small>`:k?`<small>${k} รายการย่อย</small>`:''}</span>
- <button class="lnk" data-fo="${i}">ซูม</button><button class="tg" role="switch" data-obj="${i}" aria-checked="true" aria-label="${esc(o.name)}"></button></div>
- ${k&&!sub?`<div class="kids" data-kids="${i}" hidden>${kids[i].map(j=>objRow(j)).join('')}</div>`:''}`};
-function drawObjs(q){
- q=q.trim().toLowerCase();
- const top=D.objects.map((o,i)=>o.parent<0?i:-1).filter(i=>i>=0);
- $('#objList').innerHTML=q
-  ? D.objects.map((o,i)=>o.name.toLowerCase().includes(q)?objRow(i,o.parent>=0?D.objects[o.parent].name:' '):'').join('')||'<p style="color:var(--mute)">ไม่พบวัตถุที่ตรงกับคำค้น</p>'
-  : top.map(i=>objRow(i)).join('');
- syncObjUI();
-}
-function syncObjUI(){ $$('[data-obj]').forEach(b=>{const i=+b.dataset.obj;b.setAttribute('aria-checked',String(objOn[i]));b.closest('.row').style.opacity=objVis(i)?1:.55}); }
-$('#objList').addEventListener('click',e=>{
- const c=e.target.closest('[data-car]'); if(c){const x=$(`[data-kids="${c.dataset.car}"]`),o=c.getAttribute('aria-expanded')!=='true';c.setAttribute('aria-expanded',String(o));x.hidden=!o;return;}
- const t=e.target.closest('[data-obj]'); if(t){const i=+t.dataset.obj;objOn[i]=!objOn[i];refresh();return;}
- const f=e.target.closest('[data-fo]'); if(f){const i=+f.dataset.fo; if(!objVis(i)){anc[i].forEach(j=>objOn[j]=true);refresh();} select(i); focusObj(i); if(innerWidth<900) closeSheet();}
-});
-$('#oq').addEventListener('input',e=>drawObjs(e.target.value));
-$('#oAll').onclick=()=>{objOn.fill(true);isolated=null;refresh();updateInfo()};
-drawObjs('');
-
-/* ---------- view panel ---------- */
-const VIEWS=[['3 มิติ',[1,-1.25,.95]],['ด้านบน',[0,0,1]],['ด้านหน้า',[0,-1,0]],['ด้านหลัง',[0,1,0]],['ด้านซ้าย',[-1,0,0]],['ด้านขวา',[1,0,0]]];
-$('#views').innerHTML=VIEWS.map((v,i)=>`<button class="btn" data-v="${i}">${v[0]}</button>`).join('');
-$('#views').addEventListener('click',e=>{const b=e.target.closest('[data-v]'); if(!b)return; const v=VIEWS[+b.dataset.v];
- if(+b.dataset.v===1) useCam('ortho'); fit(visBox(),new THREE.Vector3(...v[1]));});
-$('#proj').addEventListener('click',e=>{const b=e.target.closest('[data-p]'); if(b) useCam(b.dataset.p);});
-const sw=(id,fn)=>{const b=$(id);b.onclick=()=>{const v=b.getAttribute('aria-checked')!=='true';b.setAttribute('aria-checked',String(v));fn(v)}};
-sw('#vEdges',v=>{showEdges=v;refresh()});
-sw('#vXray',v=>{xray=v;refresh()});
-const zMin=fullBox.min.z, zMax=fullBox.max.z;
-function setCut(z){ clipPlane.constant=z; $('#cutV').textContent=(z-ground>=0?'+':'')+metres(z-ground); $('#cutR').value=Math.round((z-zMin)/(zMax-zMin)*1000); req(); }
-sw('#vCut',v=>{$('#cutBox').hidden=!v; if(v) setCut(ground+2600); else clipPlane.constant=1e9; req();});
-$('#cutR').addEventListener('input',e=>setCut(zMin+(zMax-zMin)*e.target.value/1000));
-$('#cutPlan').onclick=()=>{setCut(ground+2600); useCam('ortho'); fit(visBox(),new THREE.Vector3(0,0,1));};
-
-/* ---------- sheet ---------- */
-const sheet=$('#sheet');
-function openSheet(t){
- sheet.classList.add('open'); $('#app').classList.add('sheet-open');
- $$('.seg[role=tablist] button').forEach(b=>b.setAttribute('aria-selected',String(b.dataset.t===t)));
- ['tags','objs','view'].forEach(k=>$('#p-'+k).hidden=k!==t);
- $$('.tb[data-tab]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.tab===t)));
- sheet.dataset.t=t; setOffset();
-}
-function closeSheet(){ sheet.classList.remove('open'); $('#app').classList.remove('sheet-open'); $$('.tb[data-tab]').forEach(b=>b.setAttribute('aria-pressed','false')); sheet.dataset.t=''; setOffset(); }
-$$('.tb[data-tab]').forEach(b=>b.onclick=()=>sheet.dataset.t===b.dataset.tab?closeSheet():openSheet(b.dataset.tab));
-$$('.seg[role=tablist] button').forEach(b=>b.onclick=()=>openSheet(b.dataset.t));
-$('#shX').onclick=closeSheet;
-addEventListener('keydown',e=>{if(e.key==='Escape'){ if(measuring) setMeasure(false); else if(sheet.classList.contains('open')) closeSheet(); else clearSel(); }});
-$('#bFit').onclick=()=>fit(visBox());
-$('#bReset').onclick=()=>{objOn.fill(true);isolated=null;xray=false;$('#vXray').setAttribute('aria-checked','false');
- $('#vCut').setAttribute('aria-checked','false');$('#cutBox').hidden=true;clipPlane.constant=1e9;setMeasure(false);goScene(0);};
-
-/* ---------- picking: select + measure ---------- */
-const ray=new THREE.Raycaster(), ndc=new THREE.Vector2();
-function pick(x,y){
- const r=canvas.getBoundingClientRect(); ndc.set((x-r.left)/r.width*2-1,-(y-r.top)/r.height*2+1);
- ray.setFromCamera(ndc,cam);
- const hits=ray.intersectObjects(meshItems.filter(i=>i.node.visible).map(i=>i.node),false).filter(h=>h.point.z<=clipPlane.constant+1);
- if(xray) return hits.find(h=>!h.object.material.userData.glass)||hits[0];
- return hits[0];
-}
-let down=null;
-canvas.addEventListener('pointerdown',e=>{down=e.isPrimary?{x:e.clientX,y:e.clientY,t:performance.now(),n:1}:null;});
-canvas.addEventListener('pointermove',e=>{if(down&&Math.hypot(e.clientX-down.x,e.clientY-down.y)>7)down=null;});
-canvas.addEventListener('pointerup',e=>{ if(!down||performance.now()-down.t>450) {down=null;return;} down=null;
- const h=pick(e.clientX,e.clientY);
- if(measuring){ if(h) addPoint(h.point); return; }
- if(h){ const o=h.object.userData.item.obj; o>=0?select(o):clearSel(); } else clearSel();
-});
-function topName(i){ return anc[i].length>1?D.objects[anc[i][1]].name:''; }
-function select(i){ selected=i; updateInfo(); refresh(); }
-function clearSel(){ if(selected===null&&$('#info').hidden)return; selected=null; $('#info').hidden=true; refresh(); }
-function updateInfo(){
- if(selected===null){$('#info').hidden=true;return}
- const o=D.objects[selected]; $('#infoN').innerHTML=`${esc(o.name)}${o.parent>=0?`<small>อยู่ใน ${esc(D.objects[o.parent].name)}</small>`:''}`;
- $('#iIso').textContent=isolated===selected?'เลิกแยกดู':'แยกดู'; $('#iIso').classList.toggle('on',isolated===selected);
- $('#info').hidden=false;
-}
-function focusObj(i){ fit(visBox(it=>inSub(it.obj,i))); }
-$('#iX').onclick=clearSel;
-$('#iHide').onclick=()=>{objOn[selected]=false; const s=selected; selected=null; $('#info').hidden=true; refresh(); toast(`ซ่อน “${D.objects[s].name}” แล้ว — เปิดคืนได้ที่แท็บวัตถุ`);};
-$('#iIso').onclick=()=>{isolated=isolated===selected?null:selected; updateInfo(); refresh(); if(isolated!==null) focusObj(isolated);};
-$('#iFocus').onclick=()=>focusObj(selected);
-
-let measuring=false, mPts=[], mGroup=new THREE.Group(); scene.add(mGroup);
-const mLineMat=new THREE.LineBasicMaterial({color:0xc0392b,depthTest:false});
-const mPtMat=new THREE.PointsMaterial({color:0xc0392b,size:12,sizeAttenuation:false,depthTest:false});
-const mLabel={kind:'ms',el:Object.assign(document.createElement('div'),{className:'lbl ms'}),p:new THREE.Vector3()};
-labelsEl.append(mLabel.el); mLabel.el.style.display='none';
-function hint(t){ $('#hint').hidden=!t; $('#hintT').textContent=t||''; }
-let toastT; function toast(t){ $('#hintX').hidden=true; hint(t); clearTimeout(toastT); toastT=setTimeout(()=>{ if(!measuring) hint(''); $('#hintX').hidden=false; },3500); }
-function clearMeasure(){ mPts=[]; mGroup.clear(); const k=items.indexOf(mLabel); if(k>=0) items.splice(k,1); mLabel.el.style.display='none'; req(); }
-function setMeasure(v){ measuring=v; $('#bMeasure').setAttribute('aria-pressed',String(v)); clearMeasure();
- $('#hintX').hidden=false; if(v){ clearSel(); hint('แตะจุดแรกบนโมเดล'); } else hint(''); }
-function addPoint(p){
- if(mPts.length===2) clearMeasure();
- mPts.push(p.clone());
- const pg=new THREE.BufferGeometry().setFromPoints(mPts); const pts=new THREE.Points(pg,mPtMat); pts.renderOrder=9;
- mGroup.clear(); mGroup.add(pts);
- if(mPts.length===2){
-  const ln=new THREE.Line(new THREE.BufferGeometry().setFromPoints(mPts),mLineMat); ln.renderOrder=9; mGroup.add(ln);
-  const [a,b]=mPts, d=a.distanceTo(b), dz=Math.abs(b.z-a.z), dh=Math.hypot(b.x-a.x,b.y-a.y);
-  mLabel.p.copy(a).add(b).multiplyScalar(.5); mLabel.el.textContent=metres(d); mLabel.w=0; if(!items.includes(mLabel)) items.push(mLabel);
-  hint(`ระยะ ${metres(d)} · แนวราบ ${metres(dh)} · แนวดิ่ง ${metres(dz)}`);
- } else hint('แตะจุดที่สอง');
- req();
-}
-$('#bMeasure').onclick=()=>setMeasure(!measuring);
-$('#hintX').onclick=()=>{ if(measuring){clearMeasure();hint('แตะจุดแรกบนโมเดล')} else hint(''); };
-
-/* ---------- start ---------- */
-const dock=$('#dock');
-new ResizeObserver(()=>document.documentElement.style.setProperty('--dock-h',dock.offsetHeight+'px')).observe(dock);
-$('#sub').textContent=`${D.scenes.length} ซีน · ${tagIdx.length} แท็ก · ${D.objects.length} วัตถุ`;
-refresh(); resize();
-const m0=/^#scene-(\d+)$/.exec(location.hash); goScene(m0?+m0[1]:0);
+addEventListener('hashchange',()=>{const id=location.hash.slice(1);if(curView?.id!==id)go(id)});
+new MutationObserver(applyTheme).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',applyTheme);applyTheme();
 requestAnimationFrame(loop);
-const L=$('#loader'); L.style.opacity=0; setTimeout(()=>L.remove(),350);
-toast('ลาก 1 นิ้วเพื่อหมุน · 2 นิ้วเพื่อซูมและเลื่อน · แตะวัตถุเพื่อดูชื่อ');
 }
 </script>
 </body>
